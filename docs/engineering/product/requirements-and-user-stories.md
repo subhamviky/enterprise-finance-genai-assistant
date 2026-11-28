@@ -38,7 +38,7 @@
 
 | Area | Requirement | Where |
 |---|---|---|
-| Cost | zero; free tier only; never upgrade | ADR 0001, [cost and capacity](../operations/cost-and-capacity.md) |
+| Capacity | one instance per service; per-tenant in-flight share; model calls bounded | [capacity](../operations/capacity.md) |
 | Availability | 99% non-5xx per service over 28 days; the model is optional (the system degrades to facts) | [SLO policy](../operations/slo-and-error-budget.md) |
 | Security | private services, verified identity, no keys, least-privilege tools | [threat model](../security/threat-model.md) |
 | Data | synthetic only | [data classification](../security/data-classification.md) |

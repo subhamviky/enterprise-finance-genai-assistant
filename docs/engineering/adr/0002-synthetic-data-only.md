@@ -18,4 +18,4 @@ B. Every account, order, payment and customer is generated; the SECURITY.md stat
 
 ## Consequences
 
-No data-protection exposure. The cost is that data realism is limited (repeated amounts across runs caused ambiguity cases, ADR 0019); masking is proven against patterns, not against real leakage.
+No data-protection exposure. The trade-off is that data realism is limited (repeated amounts across runs caused ambiguity cases, ADR 0019); masking is proven against patterns, not against real leakage.

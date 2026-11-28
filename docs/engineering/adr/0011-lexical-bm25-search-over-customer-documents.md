@@ -18,4 +18,4 @@ B. `services/documents.py`; tenant-scoped; no model, account or network; the sea
 
 ## Consequences
 
-Deterministic, free and enough for a handful of passages. A paraphrase sharing no word finds nothing (the answer is NOT_FOUND, never invented). A real corpus would need embeddings.
+Deterministic and enough for a handful of passages. A paraphrase sharing no word finds nothing (the answer is NOT_FOUND, never invented). A real corpus would need embeddings.

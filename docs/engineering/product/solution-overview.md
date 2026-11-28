@@ -1,6 +1,6 @@
 # Solution overview
 
-*A one-page summary for a customer or hiring manager. Synthetic data, simulated customers, one author, a free-tier cloud and a free-tier model; the claims below name the evidence.*
+*A one-page summary for a customer or hiring manager. Synthetic data, simulated customers, one author; the claims below name the evidence.*
 
 ## The problem
 
@@ -17,7 +17,7 @@ A **GenAI assistant** reads the four systems, explains the cause with citations,
 
 ## How it is built
 
-Five services on Google Cloud (the assistant, a settlement ledger, a reconciliation engine, an audit service and an order-to-cash service) on a **free tier, never paid**, built on a family of frameworks (E2A for agent runtime and governance, A2C for scaffolding). A free-tier Gemini model does the language work, and every agent can fall back to verified facts.
+Five services on Google Cloud (the assistant, a settlement ledger, a reconciliation engine, an audit service and an order-to-cash service) built on a family of frameworks (E2A for agent runtime and governance, A2C for scaffolding). A hosted Gemini model does the language work, and every agent can fall back to verified facts.
 
 ## What was measured (from the repository's own evidence)
 

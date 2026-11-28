@@ -14,7 +14,7 @@ A) The same documents in every repository. B) Platform documents once in the ass
 
 ## Decision
 
-B. Cost and capacity, disaster recovery, teardown, SLO policy, incident response and release process are here; each other repository has the parts that are about its service and links back.
+B. Capacity, disaster recovery, teardown, SLO policy, incident response and release process are here; each other repository has the parts that are about its service and links back.
 
 ## Consequences
 

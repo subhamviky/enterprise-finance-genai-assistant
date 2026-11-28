@@ -6,12 +6,12 @@ Template: [`0000-template.md`](0000-template.md).
 
 | # | Decision | Status |
 |---|---|---|
-| [0001](0001-run-landscape-real-google-cloud-free-tier.md) | Run the landscape on the real Google Cloud free tier, and never upgrade | Accepted |
+| [0001](0001-run-landscape-real-cloud-not-only-emulators.md) | Run the landscape on a real cloud, not only on emulators | Accepted |
 | [0002](0002-synthetic-data-only.md) | Synthetic data only | Accepted |
-| [0003](0003-firestore-project-one-free-database-as-shared.md) | Firestore (the project's one free database) as the shared state store | Accepted |
+| [0003](0003-firestore-as-shared-state-store.md) | Firestore as the shared state store | Accepted |
 | [0004](0004-cloud-run-scale-zero-one-instance-cpu-only.md) | Cloud Run, scale to zero, one instance, CPU only during requests | Accepted |
 | [0005](0005-github-actions-authenticates-google-cloud.md) | GitHub Actions authenticates to Google Cloud through Workload Identity Federation; no key exists | Accepted |
-| [0006](0006-gemini-free-tier-through-e2a-managed-providers.md) | Gemini free tier through e2a-managed-providers, with deterministic fallbacks | Accepted |
+| [0006](0006-gemini-through-e2a-managed-providers-with.md) | Gemini through e2a-managed-providers, with deterministic fallbacks | Accepted |
 | [0007](0007-model-never-moves-money-policy-checks-plus.md) | A model never moves money: policy checks plus a second person's approval | Accepted |
 | [0008](0008-governance-is-policy-data-yaml-with-per.md) | Governance is policy data in YAML, with per-customer overrides laid over a base | Accepted |
 | [0009](0009-grounded-answers-citations-must-be-records.md) | Grounded answers: citations must be records that were read, and stated figures must occur in them | Accepted |

@@ -6,7 +6,7 @@
 
 ## Context
 
-Compute must stay in the free tier and cost nothing when idle.
+Compute should scale to zero when idle.
 
 ## Options considered
 
@@ -18,4 +18,4 @@ C, 512 MiB, never public, CPU allocated only during requests.
 
 ## Consequences
 
-Idle cost is zero and deployments are revisions with traffic splitting (ADR 0017). The costs are cold starts (the first request after idle is slow) and that capacity limits, such as the per-tenant in-flight share (ADR 0012), are per instance.
+Nothing runs when idle and deployments are revisions with traffic splitting (ADR 0017). The costs are cold starts (the first request after idle is slow) and that capacity limits, such as the per-tenant in-flight share (ADR 0012), are per instance.

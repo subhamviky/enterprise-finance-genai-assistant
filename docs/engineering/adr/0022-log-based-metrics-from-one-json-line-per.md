@@ -18,4 +18,4 @@ B. The assistant logs `assistant_answer` (status, intent, degraded, intent_by, t
 
 ## Consequences
 
-No new code path that can fail a request, and no charge within Cloud Logging's free allocation. Metrics only count lines logged after they exist.
+No new code path that can fail a request. Metrics only count lines logged after they exist.
