@@ -2,7 +2,7 @@
 
 ### High-Level and Low-Level Design
 
-*This document describes `genai-assistant-service`, a finance investigator over the Order-to-Cash landscape. It answers why a payment is unmatched or a settlement is delayed or flagged from the systems of record, with citations; it proposes a write-off or refund within policy; and it executes an adjustment only after a second person approves, exactly once. Models draft and explain; policy, identity and a person decide; deterministic code acts. The document covers the design from the requirements down to class contracts, as the code on `main` implements it, and runs on the Google Cloud free tier. It follows the structure of the Order-to-Cash design document and refers to the E2A, A2C and e2a-managed-providers documents rather than repeating them.*
+*This document describes `genai-assistant-service`, a finance investigator over the Order-to-Cash landscape. It answers why a payment is unmatched or a settlement is delayed or flagged from the systems of record, with citations; it proposes a write-off or refund within policy; and it executes an adjustment only after a second person approves, exactly once. Models draft and explain; policy, identity and a person decide; deterministic code acts. The document covers the design from the requirements down to class contracts, as the code on `main` implements it, and runs on Google Cloud. It follows the structure of the Order-to-Cash design document and refers to the E2A, A2C and e2a-managed-providers documents rather than repeating them.*
 
 | | |
 |---|---|
@@ -46,7 +46,7 @@ A finance investigator that talks to three systems can cause harm in three ways:
 
 | Document | Where | Used for |
 |---|---|---|
-| The landscape plan | the private hub, `roadmap/design/GCP-01-free-tier-landscape.md` | Decisions D1 to D9, free-tier limits, the end-to-end scenario, the cutover |
+| The landscape plan | the private hub's landscape plan (GCP-01) | Decisions D1 to D9, limits, the end-to-end scenario, the cutover |
 | E2A framework | `e2a-framework/docs/design/` | `BaseAgent`, `BaseWorkflow` and `resume()`, governance stages, tools, idempotency claims, evaluation, identity at ingress |
 | A2C | `a2c-framework/docs/design/` | `aidlc-build`, the generated scaffold, release gate and evaluation sets |
 | e2a-managed-providers | `e2a-managed-providers/docs/design/` | The `gemini_api` profile |
@@ -82,9 +82,9 @@ Investigating a payment means reading a reconciliation exception, the bank line,
 
 | Constraint | Consequence |
 |---|---|
-| Free tier only, never a paid plan (D1) | Always Free regions, one Cloud Run instance, no paid AI service; Terraform refuses other regions and models |
-| One free Firestore database per project (D3) | state in collection `genai` of the shared `(default)` database |
-| Gemini Developer API free tier: about 8 requests per minute and 200 per day (D5) | a request makes at most three model calls; the gemini_api profile enforces the limits in-process; the deterministic fallbacks keep the service useful when the quota is spent |
+| Restricted regions and services (D1) | one Cloud Run instance per service, no managed AI service beyond the configured model; Terraform refuses other regions and models |
+| One Firestore database per project (D3) | state in collection `genai` of the shared `(default)` database |
+| Gemini Developer API rate limits: about 8 requests per minute and 200 per day (D5) | a request makes at most three model calls; the gemini_api profile enforces the limits in-process; the deterministic fallbacks keep the service useful when the quota is spent |
 | No UI (D6) | an HTTP API behind Cloud Run IAM, called with an ID token |
 
 ## 3. Use Cases and Non-goals
@@ -109,7 +109,7 @@ Investigating a payment means reading a reconciliation exception, the bank line,
 
 ### 3.3 Non-goals
 
-No user interface; no real money or real customer data; no autonomous execution; no long-term memory across requests; no model fine-tuning; no paid cloud service.
+No user interface; no real money or real customer data; no autonomous execution; no long-term memory across requests; no model fine-tuning.
 
 ## 4. Design Principles and Invariants
 
@@ -173,16 +173,16 @@ The assistant sits in front of four services that already existed: reconciliatio
 
 ![Figure 3 — Deployment](images/03_deployment.png)
 
-| Component | Free-tier shape |
+| Component | Shape |
 |---|---|
 | Compute | Cloud Run, minimum 0, maximum 1 instance, CPU only during requests, 512 MiB, never public |
-| State | the project's one free Firestore database, collection `genai` |
-| Images | one Artifact Registry repository for the landscape, a cleanup policy keeping it within the free 0.5 GB |
-| Model | Gemini Developer API (free key in Secret Manager) or the simulated model |
+| State | the project's Firestore database, collection `genai` |
+| Images | one Artifact Registry repository for the landscape, a cleanup policy keeping it within 0.5 GB |
+| Model | Gemini Developer API (key in Secret Manager) or the simulated model |
 | Deployment | GitHub Actions through Workload Identity Federation, limited to the owner's four repositories; no JSON key exists |
-| Cost control | a budget alert at the first cent (₹1 in the trial's billing currency); Terraform refuses non-free regions and models |
+| Region and model guard | Terraform refuses other regions and models |
 
-*Deployed (status: verified, 25 November 2026).* Project in `us-central1`; the assistant is the Cloud Run service `genai-assistant-service` (service account `genai-app`), callable by the two people and the two scenario accounts only. The four systems run beside it in the same project: settlement (Cloud Run, with its PostgreSQL ledger on an e2-micro Container-Optimized OS VM with no external address), reconciliation and audit-ai (Cloud Run, Pub/Sub push with a dead-letter topic), O2C (Cloud Run). Every service scales to zero and uses CPU only during requests; the model calls are bounded (12 seconds, one retry). The billing report for 1 to 25 November shows ₹0.00 against ₹28,569.00 of trial credit.
+*Deployed (status: verified, 25 November 2026).* Project in `us-central1`; the assistant is the Cloud Run service `genai-assistant-service` (service account `genai-app`), callable by the two people and the two scenario accounts only. The four systems run beside it in the same project: settlement (Cloud Run, with its PostgreSQL ledger on an e2-micro Container-Optimized OS VM with no external address), reconciliation and audit-ai (Cloud Run, Pub/Sub push with a dead-letter topic), O2C (Cloud Run). Every service scales to zero and uses CPU only during requests; the model calls are bounded (12 seconds, one retry).
 
 ### 5.5 Integration and contracts
 
@@ -209,7 +209,7 @@ Every call carries `X-Tenant-Id` and, when configured, the service's own Google 
 
 ### 5.7 Model access
 
-The model is reached only through `config['llm_service']`, bound from `E2A_PROVIDER_PROFILE`. The `simulated` profile (the default) answers with the rules in `services/simulated.py`, so CI and local runs need no account. The `gemini_api` profile adds the Gemini client (`poetry install --extras gemini`, or the image built with `POETRY_EXTRAS=gemini`) and E2A's per-minute and per-day limits. The agents' checks are the same for both: a model answer is accepted only if it passes them. Live findings shaped three rules: the model's JSON is read from inside a markdown code fence or a sentence, because Gemini wraps it; an unreadable *intent* reply is read with the rules and the investigation continues (a model fallback ends a workflow, which would turn a valid request into "no record was found"); and each model call is bounded (`LLM_SDK_TIMEOUT` 12 seconds, `LLM_SDK_MAX_RETRIES` 1), so a busy free-tier model degrades the answer to the verified facts instead of making the caller wait a minute. The answer lists `records_read`, the records the evidence step read, next to the `citations` the model chose among them.
+The model is reached only through `config['llm_service']`, bound from `E2A_PROVIDER_PROFILE`. The `simulated` profile (the default) answers with the rules in `services/simulated.py`, so CI and local runs need no account. The `gemini_api` profile adds the Gemini client (`poetry install --extras gemini`, or the image built with `POETRY_EXTRAS=gemini`) and E2A's per-minute and per-day limits. The agents' checks are the same for both: a model answer is accepted only if it passes them. Live findings shaped three rules: the model's JSON is read from inside a markdown code fence or a sentence, because Gemini wraps it; an unreadable *intent* reply is read with the rules and the investigation continues (a model fallback ends a workflow, which would turn a valid request into "no record was found"); and each model call is bounded (`LLM_SDK_TIMEOUT` 12 seconds, `LLM_SDK_MAX_RETRIES` 1), so a busy hosted model degrades the answer to the verified facts instead of making the caller wait a minute. The answer lists `records_read`, the records the evidence step read, next to the `citations` the model chose among them.
 
 *Promotion (Phase C).* The `promote` workflow ships a new revision in steps: a revision with no traffic on its own tag URL, a 10 % canary, the 14-step scenario against the candidate, 100 %, the scenario again through the service URL; if a gate fails after traffic moved, the previous revision is restored automatically, and a deliberately broken candidate (the `break` input) demonstrates it. Tokens for the gate are minted for the service URL and are accepted on the tag URL. `ops deploy` bypasses the canary and is for rebuilding, not for changes that matter. The operations stack adds an availability SLO per service, latency SLOs where no model is in the path, burn-rate alerts, and two log-based metrics from the assistant's one JSON line per answer (`assistant_answers` by status, intent and degraded; `assistant_tokens`).
 
@@ -329,12 +329,11 @@ Capacity was global (8 requests in flight for the instance), so one busy tenant 
 
 | Concern | Design |
 |---|---|
-| Cost | $0 at list price: free regions, one instance scaled to zero, free model tier; a budget alert at the first cent |
 | Rate limits | at most three model calls per request; the gemini_api profile limits requests per minute and per day in-process; in-flight requests limited to 8 |
-| Latency | no model on the evidence step (the four reads took about one second in total); the model steps dominate: in the first cloud run an investigation took 79 seconds and a proposal 24 on the free-tier model, and a step with no model call about one second; one run, so no percentiles (Section 14) |
+| Latency | no model on the evidence step (the four reads took about one second in total); the model steps dominate: in the first cloud run an investigation took 79 seconds and a proposal 24 on the hosted model, and a step with no model call about one second; one run, so no percentiles (Section 14) |
 | Observability | E2A's structured logs (metadata, not prompts) and the evaluation records; correlation ids per request |
 | Availability | a model outage degrades answers and removes proposals; it never blocks reading or stops a decided approval |
-| Data | synthetic; Firestore PITR and delete protection are off on the shared free database, which `terraform destroy` removes before the trial ends |
+| Data | synthetic; Firestore PITR and delete protection are off on the shared database, which `terraform destroy` removes at teardown |
 
 ## 12. Configuration
 
@@ -378,7 +377,7 @@ Tests; a second run with the state in the Firestore emulator; strict E2A conform
 | G-5 | *Closed.* Cloud-side identity is verified by Cloud Run IAM in the cloud | the cloud scenario exercises IAM's signature check, the issuer rule and the grants | none |
 | G-6 | *Closed.* The cloud target of `landscape-gcp` ran and passed (25 November 2026) | | none |
 | G-7 | Approvals are listed from an index of the newest 500 per tenant | older approvals stay readable by id but not listed | pagination if needed |
-| G-8 | The free-tier model is sometimes busy (503) and slow | an investigation took 79 seconds in the one cloud run; answers degrade to the verified facts when a call fails | a paid or less loaded model is a change of `LLM_MODEL_ID`, not of code; the trial is not upgraded |
+| G-8 | The hosted model is sometimes busy (503) and slow | an investigation took 79 seconds in the one cloud run; answers degrade to the verified facts when a call fails | a paid or less loaded model is a change of `LLM_MODEL_ID`, not of code |
 | G-9 | With real identities the self-approval case (step 7a) cannot be run by one stand-in account | covered locally and by tests (`DECIDER_REFUSED`); the cloud run covers an investigator's refusal and a second person's approval | a third stand-in account holding both roles |
 | G-10 | The other four systems serve one tenant per deployment | a second customer on the live cloud needs reconciliation and the ledger made multi-tenant; the assistant itself is tested with two customers on stand-ins | made multi-tenant if a second customer is ever run for real |
 | G-11 | Per-tenant capacity is per instance and is a cap, not fair queuing | with several instances a tenant can hold more slots in total | a shared limiter if instances scale out |

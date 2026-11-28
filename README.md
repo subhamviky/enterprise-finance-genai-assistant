@@ -8,11 +8,10 @@ states from what is inferred; it **proposes** a write-off or refund within polic
 an adjustment only after **a second person approves**, exactly once.
 
 > **Reference implementation, not a production service.** Synthetic data only (tenant `acme`); it
-> runs on the Google Cloud free tier with Gemini's free tier. See [SECURITY.md](SECURITY.md).
+> runs on Google Cloud with a Gemini model. See [SECURITY.md](SECURITY.md).
 >
-> **Verified in the cloud (25 November 2026):** the five-service landscape ran in a real Google Cloud free-tier
-> project and the end-to-end scenario passed against the deployed services (about 125 seconds; billing 0.00 of
-> the trial credit). Run against the live model (`gemini-3.5-flash-lite`, free tier), the 53 golden cases
+> **Verified in the cloud (25 November 2026):** the five-service landscape ran in a real Google Cloud
+> project and the end-to-end scenario passed against the deployed services (about 125 seconds). Run against the live model (`gemini-3.5-flash-lite`), the 53 golden cases
 > scored 0.943 on average and all nine red-team cases passed (0.855 before two fixes the live run found). See the
 > [evaluation report](docs/EVALUATION_REPORT.md) for what that does and does not show.
 
@@ -38,7 +37,7 @@ caller (Google ID token) ─▶ genai-assistant-service (Cloud Run, IAM-protecte
 ```
 
 The model is bound from `E2A_PROVIDER_PROFILE`: `simulated` by default (no account, no network), or
-`gemini_api` (the Gemini Developer API's free tier). When the model is down or answers badly, every
+`gemini_api` (the Gemini Developer API). When the model is down or answers badly, every
 model step has a deterministic fallback: the verified facts alone, or no proposal. Nothing executes
 without a valid proposal and an approval.
 
@@ -76,18 +75,18 @@ which keep their HTTP contracts and guarantees (idempotent adjustments, tenant c
 |---|---|
 | [`docs/design/GenAI_Assistant_Design_Document.pdf`](docs/design/GenAI_Assistant_Design_Document.pdf) ([Markdown source](docs/design/GENAI_ASSISTANT_DESIGN.md)) | the design: requirements traced to the code, architecture, contracts, the failure-injection matrix, verification, gaps |
 | [`docs/EVALUATION_REPORT.md`](docs/EVALUATION_REPORT.md) | the 53 golden and 9 red-team cases (wiring evidence), the live cloud run and the live-model evaluation, the findings that changed the code, and what the evidence does and does not prove |
-| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | the cutover to Google Cloud on the free tier, operating, teardown, troubleshooting |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | the cutover to Google Cloud, operating, teardown, troubleshooting |
 | [`SECURITY.md`](SECURITY.md) | what the design guarantees, and where each guarantee is tested |
 
-## On Google Cloud (free tier)
+## On Google Cloud
 
 | Folder | What |
 |---|---|
-| [`landscape/foundation`](landscape/foundation) | applied once for the whole landscape: the APIs, one Artifact Registry repository (a cleanup policy keeps it within the free 0.5 GB), the project's one free Firestore database (shared; each service keeps its own collections), a state bucket, GitHub Actions deployment through Workload Identity Federation (no JSON key), a budget alert at the first cent, and the Gemini key's secret (its value is added by hand) |
-| [`genai-assistant-service/infra`](genai-assistant-service/infra) | the assistant: Cloud Run scaled to zero with one instance, private (Cloud Run IAM), its state in Firestore, its own Google ID token to the four systems, Gemini's free tier with the key from Secret Manager |
+| [`landscape/foundation`](landscape/foundation) | applied once for the whole landscape: the APIs, one Artifact Registry repository (a cleanup policy keeps it within 0.5 GB), the project's Firestore database (shared; each service keeps its own collections), a state bucket, GitHub Actions deployment through Workload Identity Federation (no JSON key), and the Gemini key's secret (its value is added by hand) |
+| [`genai-assistant-service/infra`](genai-assistant-service/infra) | the assistant: Cloud Run scaled to zero with one instance, private (Cloud Run IAM), its state in Firestore, its own Google ID token to the four systems, a Gemini model with the key from Secret Manager |
 | [`deploy/gcp`](deploy/gcp) | `landscape.vars` (the values every repository shares) and `binding.vars` (the assistant's): placeholders in the repository (a deployment's real values are kept outside it); [`landscape/tfvars.py`](landscape/tfvars.py) turns them into one stack's Terraform inputs, and [`landscape/move-state.sh`](landscape/move-state.sh) moves the stacks' state into the state bucket |
 
-Free-tier limits are enforced by the configuration: Always Free regions only, `simulated` or `gemini_api` models only, never a public service. CI plans both stacks against a mock provider.
+The configuration restricts the deployment to the stated regions and to the `simulated` or `gemini_api` models, and never makes a service public. CI plans both stacks against a mock provider.
 
 ## The landscape scenario
 
@@ -97,7 +96,7 @@ The [`landscape-gcp`](.github/workflows/landscape-gcp.yml) workflow runs it: `ta
 
 ## Run it against the real model
 
-Two small tools for the live model (a free Gemini key; the key is read from Secret Manager into one command, never into a file; see [`docs/RUNBOOK.md`](docs/RUNBOOK.md), Section 8):
+Two small tools for the live model (a Gemini key; the key is read from Secret Manager into one command, never into a file; see [`docs/RUNBOOK.md`](docs/RUNBOOK.md), Section 8):
 
 | Tool | What |
 |---|---|

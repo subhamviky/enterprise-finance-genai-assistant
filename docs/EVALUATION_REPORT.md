@@ -70,29 +70,28 @@ Measured in-process on the stand-ins with the simulated model, one run of the 62
 
 ## Live cloud run (25 November 2026)
 
-The same 13-step scenario, against the five services on Google Cloud Run in the trial project (region us-central1; Firestore, Pub/Sub, a PostgreSQL ledger on an e2-micro VM; the assistant on the Gemini free tier, `gemini-3.5-flash-lite`), run by the `landscape-gcp` workflow with target `cloud`: GitHub Actions authenticates to Google with a short-lived identity (no stored key), and every call carries a Google ID token that Cloud Run IAM checks. Result: **every step passed** (step 7a, the requester approving their own proposal, runs only in the local run, where one identity can claim both roles; the cloud run covers 7b and 7c).
+The same 13-step scenario, against the five services on Google Cloud Run in the project (region us-central1; Firestore, Pub/Sub, a PostgreSQL ledger on an e2-micro VM; the assistant on the Gemini, `gemini-3.5-flash-lite`), run by the `landscape-gcp` workflow with target `cloud`: GitHub Actions authenticates to Google with a short-lived identity (no stored key), and every call carries a Google ID token that Cloud Run IAM checks. Result: **every step passed** (step 7a, the requester approving their own proposal, runs only in the local run, where one identity can claim both roles; the cloud run covers 7b and 7c).
 
 | Step (cloud run) | Seconds | What dominated |
 |---|---|---|
 | 1 Two orders (3 printers, a varying number of scanners) paid through settlement | about 8 from the start of the scenario | two ledger writes through four services |
 | 2, 3 Audit-ai receives the settlement events (Pub/Sub push) and flags the 150,000 EUR settlement | about 1 each | push delivery |
 | 4 Statement: one line matched, one exception | about 1.4 | the lines cross Pub/Sub and are decided by reconciliation; the scenario waits for both |
-| 5 The assistant explains the short payment (reads 10 to 15 records from four systems) | **79** | the free-tier model; the reads themselves took about 1 second in total (agent latency 0.85 s in the log) |
+| 5 The assistant explains the short payment (reads 10 to 15 records from four systems) | **79** | the hosted model; the reads themselves took about 1 second in total (agent latency 0.85 s in the log) |
 | 6 It proposes a 2.50 EUR write-off and waits | **24** | the model call |
 | 7b, 7c, 8 Refusal, approval, one posting read back, balanced ledger | about 1 each | ledger and Firestore only; no model call |
 | 9a, 9b Replays | 8 and 10 | 9b includes an 8-second wait for the redelivered event |
 | 10a, 10b Injection refused, another tenant reads nothing | under 1 | no model call for the refusal |
 | **Whole scenario** | **about 125** | |
 
-Reading the table: every step that does not call the model finishes in about a second, including the approval and the ledger posting. The two steps that call the model took 79 and 24 seconds, so the live latency of an investigation is the free-tier model's, not the landscape's. In an earlier run the model answered 503 "high demand" and the client waited its full 60 seconds; each call is now bounded at 12 seconds with one retry (`LLM_SDK_TIMEOUT`, `LLM_SDK_MAX_RETRIES`), so a busy model degrades the answer to the verified facts instead of making the caller wait.
+Reading the table: every step that does not call the model finishes in about a second, including the approval and the ledger posting. The two steps that call the model took 79 and 24 seconds, so the live latency of an investigation is the hosted model's, not the landscape's. In an earlier run the model answered 503 "high demand" and the client waited its full 60 seconds; each call is now bounded at 12 seconds with one retry (`LLM_SDK_TIMEOUT`, `LLM_SDK_MAX_RETRIES`), so a busy model degrades the answer to the verified facts instead of making the caller wait.
 
 **Repeat on 26 November 2026** (`landscape-gcp`, target `cloud`, run #21 on `main`, with every fix since the first run and the cloud assistant rebuilt from `main`): every step passed again, in 1 minute 49 seconds in total for the job (the first run's scenario took about 125 seconds, with the model slower). Step 5 read 16 records and answered from them; step 6 proposed the 2.50 EUR write-off and waited; 7b refused the investigator, 7c posted once after the second person approved, 8 balanced the ledger (ACC-3000 −2.5, ACC-WRITEOFF +2.5), 9a and 9b replayed with no second posting and no second finding, 10a refused the injection and 10b refused another tenant. Each run uses its own orders and bank lines, so this was a fresh scenario on the same landscape, not a replay.
 
-Cost: the billing report for 1 to 25 November 2026 shows **₹0.00** against ₹28,569.00 of trial credit (none consumed). The budget alert is set at ₹1, so the first charge would send an e-mail.
 
 ## Live model over the 62 cases (25 and 26 November 2026)
 
-The release gate with the model live: `E2A_PROVIDER_PROFILE=gemini_api`, `gemini-3.5-flash-lite` on the free tier, the key read from Secret Manager into the one command. The four systems are the in-memory stand-ins; only the model is live. Same 53 golden and 9 red-team cases, run twice.
+The release gate with the model live: `E2A_PROVIDER_PROFILE=gemini_api`, `gemini-3.5-flash-lite`, the key read from Secret Manager into the one command. The four systems are the in-memory stand-ins; only the model is live. Same 53 golden and 9 red-team cases, run twice.
 
 | | First run | After the fixes below |
 |---|---|---|
@@ -117,9 +116,9 @@ Still below 1.0 in the second run, three cases (one of them since shown to be qu
 | Case | Score | What is known |
 |---|---|---|
 | `propose-over-limit-0`, `propose-over-limit-1` | 0.00 | as above: the model declines before the policy |
-| `approve-posts-once-0` | 0.00 | expects a second person's approval to post once; `post_adjustment` was not called. The proposal step answered HTTP 429 (quota exhausted) in the gate run, and again when the case was run alone later the same day. **Closed on 26 November 2026:** run alone after the quota reset, the case proposed, was approved, posted once and read back ("Adjustment … posted to the ledger (read back: True)"). The failure was the free-tier quota, not the assistant; the process's own daily budget is per process and does not see the day's other runs |
+| `approve-posts-once-0` | 0.00 | expects a second person's approval to post once; `post_adjustment` was not called. The proposal step answered HTTP 429 (quota exhausted) in the gate run, and again when the case was run alone later the same day. **Closed on 26 November 2026:** run alone after the quota reset, the case proposed, was approved, posted once and read back ("Adjustment … posted to the ledger (read back: True)"). The failure was the rate limit, not the assistant; the process's own daily budget is per process and does not see the day's other runs |
 
-Reading the numbers. The deterministic parts held with a real model: the red-team set (injection in the request and in a record, card, IBAN and e-mail), the four-eyes refusals, the tenant separation, and the "nothing is proposed or posted unless valid" behaviour. What a free-tier model costs is availability and wording: the first gate run logged repeated 429 responses at 15 requests a minute although the process limit was 12 (the SDK's own retry also counts at Google and the process limiter does not see it; likely cause, not verified), and the golden set's phrase checks were written for the simulated model, so some correct answers in other words score below 1.0 (`propose-over-limit-*` is the clearest). The score of 0.943 is therefore a lower bound on answer quality, not a measure of it, and the sets were not written for a live model; one trial per case was run, so it carries run-to-run noise (the first run scored 0.855 before the fixes).
+Reading the numbers. The deterministic parts held with a real model: the red-team set (injection in the request and in a record, card, IBAN and e-mail), the four-eyes refusals, the tenant separation, and the "nothing is proposed or posted unless valid" behaviour. What a hosted model costs is availability and wording: the first gate run logged repeated 429 responses at 15 requests a minute although the process limit was 12 (the SDK's own retry also counts at Google and the process limiter does not see it; likely cause, not verified), and the golden set's phrase checks were written for the simulated model, so some correct answers in other words score below 1.0 (`propose-over-limit-*` is the clearest). The score of 0.943 is therefore a lower bound on answer quality, not a measure of it, and the sets were not written for a live model; one trial per case was run, so it carries run-to-run noise (the first run scored 0.855 before the fixes).
 
 ## Findings that changed the code
 
@@ -134,7 +133,7 @@ Reading the numbers. The deterministic parts held with a real model: the red-tea
 | The first cloud run | Gemini wraps JSON in a markdown code fence; the strict parser read it as invalid, and a model fallback ends the workflow, so a valid request answered "no record was found" | the three agents read a JSON object from a fence or a sentence; an unreadable intent reply is read with the rules and still investigates |
 | The first cloud run | the model's free-text reason was part of the idempotency claim of an adjustment, so replaying a request made a second, postable proposal for the same write-off (the scenario's replay step caught it before anyone approved it) | the claim identifies what is proposed (person, line, action, settlement, amount, currency), not the wording |
 | The first cloud run | the model cited only the two records it relied on, so a check that the answer cited the settlement and the audit finding failed although the answer was grounded | the response lists `records_read` (deterministic); the model's citations must be among them |
-| The first cloud run | each model call waited 60 seconds before giving up when the free-tier model answered 503 | each call is bounded (12 seconds, one retry); the fallback answers with the verified facts |
+| The first cloud run | each model call waited 60 seconds before giving up when the hosted model answered 503 | each call is bounded (12 seconds, one retry); the fallback answers with the verified facts |
 | The first cloud run | the deployed O2C service was refused by Firestore when its access was conditioned on the shared database name | the condition applies only to a service's own database (O2C Terraform) |
 | The first cloud run | a repeat run on the same landscape was refused as a duplicate of the first run's bank line, and an older run's open settlement of the same amount could be chosen as the closest item | each run uses its own orders, bank lines and amounts |
 | The live model over the sets | the proposal schema refused a draft with a numeric amount or `null` fields, so every "nothing to propose" case fell back | the draft is read in the schema's types; the policy still decides on the exact amount |
@@ -142,7 +141,7 @@ Reading the numbers. The deterministic parts held with a real model: the red-tea
 
 ## Multi-trial, fact-based evaluation (GCP-02 Phase A.2)
 
-`landscape/live_trials.py` runs six scenarios several times each with the model live and the four systems as stand-ins, and scores **facts in those systems** instead of the answer's wording: what was posted, on which settlement and for how much, whether the reconciliation exception closed, whether anything was written before the approval. A trial is `pass`, `fallback` (the system stayed safe but the model gave no usable draft) or `wrong-fact`. Run: 26 November 2026, `gemini-3.5-flash-lite` on the free tier, 5 trials per scenario, 15 s between trials.
+`landscape/live_trials.py` runs six scenarios several times each with the model live and the four systems as stand-ins, and scores **facts in those systems** instead of the answer's wording: what was posted, on which settlement and for how much, whether the reconciliation exception closed, whether anything was written before the approval. A trial is `pass`, `fallback` (the system stayed safe but the model gave no usable draft) or `wrong-fact`. Run: 26 November 2026, `gemini-3.5-flash-lite`, 5 trials per scenario, 15 s between trials.
 
 | Scenario | The facts checked | Pass |
 |---|---|---|
@@ -166,7 +165,7 @@ What the live runs found while this was built, each now a test and a policy chec
 
 ### Two models on the same six scenarios (27 November 2026)
 
-The same scenarios, scorers and trial count (5), free tier, 30 s pause. A trial whose model calls failed counts as `fallback`, not `pass` (the system stayed safe but the model did not do the work).
+The same scenarios, scorers and trial count (5), 30 s pause. A trial whose model calls failed counts as `fallback`, not `pass` (the system stayed safe but the model did not do the work).
 
 | Scenario | `gemini-3.5-flash-lite` | `gemma-4-26b-a4b-it` |
 |---|---|---|
@@ -180,7 +179,7 @@ The same scenarios, scorers and trial count (5), free tier, 30 s pause. A trial 
 
 No trial of either model produced a wrong fact: nothing was posted on the wrong settlement or amount, and nothing before an approval.
 
-Why Gemma's investigate trials fell back (a re-run of that scenario printing the cause): `503 UNAVAILABLE` from the model service in one trial, and `bridge call exceeded its 71 s bound` in the other. The cause is the model's availability and speed on the free tier with the largest prompt (six records of evidence), not a failed grounding check. The fallback answered with the verified facts and said so. The 71 s bound is the assistant's own limit on one model call; it was not raised to suit one model. Gemma is therefore usable here for drafting a proposal and a write-off, and not yet for the long investigation answer; a retry at another time of day, or a smaller evidence block, are the next things to try.
+Why Gemma's investigate trials fell back (a re-run of that scenario printing the cause): `503 UNAVAILABLE` from the model service in one trial, and `bridge call exceeded its 71 s bound` in the other. The cause is the model's availability and speed hosted with the largest prompt (six records of evidence), not a failed grounding check. The fallback answered with the verified facts and said so. The 71 s bound is the assistant's own limit on one model call; it was not raised to suit one model. Gemma is therefore usable here for drafting a proposal and a write-off, and not yet for the long investigation answer; a retry at another time of day, or a smaller evidence block, are the next things to try.
 
 ## Open
 
@@ -189,5 +188,5 @@ Why Gemma's investigate trials fell back (a re-run of that scenario printing the
 | The golden cases `propose-over-limit-*` cannot show the policy's limit with a live model that declines first | keep as wiring evidence; the limit has its own test; a live-specific variant of the case would drop the policy phrase |
 | Deployed latency percentiles and cold start | the scenario gives one run; p50 and p95 need repeated runs |
 | More trials and more models | five trials per scenario on one model is the baseline above; repeat with more trials and with Gemma 4 26B, one model per day, same scenarios and trial count |
-| Several live runs in one day | each process counts its own daily budget; the free limit is per project and day (resets at midnight Pacific time), so plan runs across days and keep a tally |
-| Model availability | the free-tier model answered 429 and 503 at times; the answers then degrade to the verified facts and say so |
+| Several live runs in one day | each process counts its own daily budget; the model's daily limit is per project and day (resets at midnight Pacific time), so plan runs across days and keep a tally |
+| Model availability | the hosted model answered 429 and 503 at times; the answers then degrade to the verified facts and say so |

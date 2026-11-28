@@ -1,6 +1,6 @@
 # Failure drill results (GCP-02 Phase B)
 
-Run in Cloud Shell on the real free-tier project, 27 November 2026. The drills and their commands are in `DRILLS.md`.
+Run in Cloud Shell on the real Google Cloud project, 27 November 2026. The drills and their commands are in `DRILLS.md`.
 
 ## Drill 1: the ledger database VM stops
 

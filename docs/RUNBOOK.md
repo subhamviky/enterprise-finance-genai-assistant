@@ -1,22 +1,20 @@
 # Runbook: cutover to Google Cloud, and operating the landscape
 
-*Hub design note GCP-01, Section 9, with the commands. Everything before this runbook was built and tested on stand-ins (emulators, a PostgreSQL container, the simulated model); this is the one-time move onto a real Google Cloud project, on the free tier, and what to do when something goes wrong. Check each Google limit on Google's own pages at sign-up: free allowances and regions change, with notice.*
+*Hub design note GCP-01, Section 9, with the commands. Everything before this runbook was built and tested on stand-ins (emulators, a PostgreSQL container, the simulated model); this is the one-time move onto a real Google Cloud project, hosted, and what to do when something goes wrong. Check each Google limit on Google's own pages: allowances and regions change, with notice.*
 
-> **Rule.** Never upgrade the account to a paid plan, and never put a key, a token or a password into a file in a repository. Secrets live in Secret Manager; the values you type below go to Secret Manager only.
+> **Rule.** Never put a key, a token or a password into a file in a repository. Secrets live in Secret Manager; the values you type below go to Secret Manager only.
 
-## 0. What the free tier means for the schedule
+## 0. Schedule and lifecycle
 
-- The **free trial** gives a credit for 90 days. Within the trial the whole landscape runs on real Google Cloud at no cost: this is the window to deploy, test and record the evidence.
-- **Always Free** allowances need an active billing account, and **when the trial ends Google stops the resources unless the account is upgraded**. The plan rules out upgrading, so the infrastructure is destroyed before the trial ends (Section 9) and stays reproducible from the repositories.
-- The **Gemini API key is independent of Cloud billing** and keeps working on its own free tier, with its per-minute and per-day limits. The trial credit does not pay for it.
+- The cloud project is a means of producing evidence: deploy, test and record within the planned window, then take a snapshot of the evidence and destroy the infrastructure from code (Section 9). Everything stays reproducible from the repositories.
+- The **Gemini API key is independent of the cloud project** and keeps working after it is destroyed, with its per-minute and per-day limits.
 
-## 1. Account, project and budget (about 20 minutes, by hand)
+## 1. Account and project (about 20 minutes, by hand)
 
-1. Create a dedicated Google account and start the free trial (it asks for payment details to prove you are a person; you are not charged without an explicit upgrade).
+1. Create a dedicated Google account for the project.
 2. In the Cloud console create a project, for example `finance-ai-landscape`. Note its **project id** (not the display name).
-3. In AI Studio create a **Gemini API key**, and note which free models and limits your account shows.
-4. Billing, Budgets and alerts: one budget at 1 USD (or your currency) with alerts at 50 and 100 percent. This is only an alert; `landscape/foundation` adds a second one at the first cent.
-5. Open **Cloud Shell** (the terminal icon in the console). It has `gcloud`, `terraform`, `git` and `docker`, and keeps your home directory, which holds the Terraform state until Section 4.
+3. In AI Studio create a **Gemini API key**, and note which models and limits your account shows.
+4. Open **Cloud Shell** (the terminal icon in the console). It has `gcloud`, `terraform`, `git` and `docker`, and keeps your home directory, which holds the Terraform state until Section 4.
 
 ## 2. Fill in the placeholder files
 
@@ -32,7 +30,7 @@ cd enterprise-finance-genai-assistant
 
 | File | What to set |
 |---|---|
-| `deploy/gcp/landscape.vars` | `GCP_PROJECT_ID`; `GCP_REGION` (keep `us-central1` unless you choose `us-west1` or `us-east1`); `GITHUB_OWNER`; optionally `BILLING_ACCOUNT` (from Billing) and `BUDGET_CURRENCY`; `E2A_PROVIDER_PROFILE` (`simulated`, or `gemini_api` once the key exists) |
+| `deploy/gcp/landscape.vars` | `GCP_PROJECT_ID`; `GCP_REGION` (keep `us-central1` unless you choose `us-west1` or `us-east1`); `GITHUB_OWNER`; `E2A_PROVIDER_PROFILE` (`simulated`, or `gemini_api` once the key exists) |
 | each repository's `deploy/gcp/binding.vars` | the project id wherever `finance-ai-landscape-PLACEHOLDER` appears; `INVOKER_MEMBERS` (the Google accounts of the people, and the services' accounts); the `*IDENTITY_SUBJECT_ROLES` maps (who may do what). Four eyes needs **two different people**: an investigator and an approver |
 
 The service accounts have fixed names: `genai-app`, `recon-app`, `audit-app`, `o2c-agent-service-dev` and `settlement-app`, each `@<project id>.iam.gserviceaccount.com`. Replace the project id in them; nothing else changes.
@@ -56,7 +54,7 @@ terraform init && terraform apply
 terraform output
 ```
 
-It enables the APIs and creates the image repository, the one free Firestore database, the state bucket, GitHub deployment through Workload Identity Federation, the budget alert, the secret for the Gemini key (without a value) and the two stand-in accounts of the scenario. Keep its outputs.
+It enables the APIs and creates the image repository, the Firestore database, the state bucket, GitHub deployment through Workload Identity Federation, the secret for the Gemini key (without a value) and the two stand-in accounts of the scenario. Keep its outputs.
 
 **State.** The stacks keep their Terraform state in the working directory, which Cloud Shell preserves; do not delete it, you need it to destroy (Section 9). **To keep it in the bucket instead (recommended once the stacks exist), run `PROJECT=your-project-id bash enterprise-finance-genai-assistant/landscape/move-state.sh` from the folder that holds the four repositories**: it does what follows for all six stacks (a `backend_override.tf` in each, kept out of commits, then `terraform init -migrate-state`). By hand, add this file to a stack directory, then run `terraform init -migrate-state`:
 
@@ -130,7 +128,7 @@ Then, the same way (the stack directory, `tfvars.py STACK --landscape ... --bind
 
 After each apply, copy the service's Cloud Run URL (`terraform output`; O2C prints it as `service_uri`) into `deploy/gcp/landscape.vars` and into the bindings that name it (`SETTLEMENT_API_URL`, `RECONCILIATION_API_URL`, `AUDIT_API_URL`, `O2C_API_URL`), then re-apply the stacks that call it. Settlement's URL is needed by reconciliation, audit-ai, O2C and the assistant; do the first round of applies, fill in the URLs, and apply the four again.
 
-The free tier allows **three** Cloud Scheduler jobs for the whole account; the landscape uses exactly three (settlement's maintenance, reconciliation's run, O2C's combined job).
+The account allows three Cloud Scheduler jobs;  the landscape uses exactly three (settlement's maintenance, reconciliation's run, O2C's combined job).
 
 ## 7. The scenario against the cloud
 
@@ -145,13 +143,12 @@ Repository variables hold **values**, not descriptions: `GCP_WORKLOAD_IDENTITY_P
 | Check | How | Expected |
 |---|---|---|
 | Nothing is public | `gcloud run services list`, then `gcloud run services get-iam-policy NAME --region us-central1` | no `allUsers` |
-| Free resources only | console, Billing, Reports | a cost of 0 for the project |
 | The state is where it should be | console, Firestore | collections `o2c`, `audit`, `recon_*`, `genai` in `(default)` |
 | Scheduler | `gcloud scheduler jobs list --location us-central1` | three jobs |
 | The assistant | the scenario's step table | all steps pass |
 | Latency and cold start (G-4, G-3 of the design document) | run the evaluation with `E2A_PROVIDER_PROFILE=gemini_api` and `E2A_SWAP_LIVE=true`; read `gcloud logging read` for request latency | record p50 and p95 |
 
-**Running the 62-case sets against the real model** (about 190 model calls, inside the free daily limit of 500 and about 15 minutes at the process's 12 requests a minute; the four systems are the in-memory stand-ins, only the model is live). The key is read from Secret Manager into this one command's environment, never into a file:
+**Running the 62-case sets against the real model** (about 190 model calls, inside the daily limit of 500 and about 15 minutes at the process's 12 requests a minute; the four systems are the in-memory stand-ins, only the model is live). The key is read from Secret Manager into this one command's environment, never into a file:
 
 ```bash
 cd ~/enterprise-finance-genai-assistant/genai-assistant-service
@@ -165,14 +162,13 @@ python -m genai_assistant_service.release.gate --skip-tests --report ~/live-gate
 
 Expect some cases to fail on wording: the golden set's `contains` checks were written for the simulated model's phrasing (for example "short by 2.50"), so a correct answer in other words fails them. Read the report for what each failure was (wording, a refusal, a degraded answer after a 503) before judging the model.
 
-Measured on 25 November 2026 (the first passing cloud run, `docs/EVALUATION_REPORT.md`): the whole scenario took about 125 seconds; every step without a model call about one second; the two steps with a model call 79 and 24 seconds on the free-tier `gemini-3.5-flash-lite`; billing 0.00 of the trial credit.
+Measured on 25 November 2026 (the first passing cloud run, `docs/EVALUATION_REPORT.md`): the whole scenario took about 125 seconds; every step without a model call about one second; the two steps with a model call 79 and 24 seconds on the `gemini-3.5-flash-lite`.
 
-## 9. Teardown, before the trial ends
+## 9. Teardown
 
-The trial started on 25 November 2026 and lasts 90 days, so it ends on or about **23 February 2027**; plan the evidence capture and the teardown for the week of 8 February 2027 (Billing shows the exact days left).
+The cloud project exists to produce evidence. When that is done (planned for the week of 8 February 2027), take a snapshot of the evidence and destroy the infrastructure from code.
 
-
-In reverse order, from each stack directory: `terraform destroy`. Then the foundation (`force_destroy` is on for the state bucket, and the Firestore database is set to be deleted). Delete the repository variables, the Workload Identity provider and the Gemini key's secret. Keep the evidence: the scenario summary, the evaluation report, the billing report, screenshots. The Gemini API key itself stays valid.
+In reverse order, from each stack directory: `terraform destroy`. Then the foundation (`force_destroy` is on for the state bucket, and the Firestore database is set to be deleted). Delete the repository variables, the Workload Identity provider and the Gemini key's secret. Keep the evidence: the scenario summary, the evaluation report, screenshots. The Gemini API key itself stays valid.
 
 ## 10. Operating
 
@@ -182,7 +178,7 @@ In reverse order, from each stack directory: `terraform destroy`. Then the found
 | Gemini 429 or the daily quota spent | nothing to do: investigations degrade to the verified facts and proposals are withheld (design document, Section 10); the quota resets daily; or set `E2A_PROVIDER_PROFILE=simulated` and apply |
 | An approval stuck | `GET /api/v1/approvals?status=PENDING` as an approver; a decision is final; a new proposal is a new approval |
 | A posting with an unknown outcome | ask again with the same proposal: the same idempotency key returns the first result; settlement-service's own maintenance job recovers stuck settlements |
-| Scale to zero makes the first request slow | expected (cold start); the Java service is the slowest; do not set a minimum instance (it is not free) |
+| Scale to zero makes the first request slow | expected (cold start); the Java service is the slowest; do not set a minimum instance |
 | Logs | `gcloud logging read 'resource.type="cloud_run_revision"' --limit 50`; metadata only, never prompts |
 | Rotate the Gemini key | add a new secret version; the service reads `latest` at start-up; disable the old version |
 
@@ -201,9 +197,8 @@ In reverse order, from each stack directory: `terraform destroy`. Then the found
 | The ledger service: `password authentication failed for user "settlement"` | the password secret has a trailing newline | add a new version without it (`tr -d '\n'`), apply |
 | 403 `issuer 'accounts.google.com' is not trusted` | a person's Google token spells the issuer without `https://` | trust both spellings in `E2A_IDENTITY_TRUSTED_ISSUERS` (the assistant's Terraform does) |
 | 403 `the caller is not granted tenant 'acme'` | the caller's token has no e-mail (the map is keyed by e-mail) | ask for the e-mail in the token (`id_token_include_email: true` in the workflow; the metadata server's `format=full` for a service) |
-| An investigation answers `NOT_FOUND` or takes over a minute | the free-tier model is busy (503) or wrapped its JSON in a code fence | the assistant now bounds each model call at 12 seconds and reads fenced JSON; if it still degrades, wait or switch the profile |
+| An investigation answers `NOT_FOUND` or takes over a minute | the hosted model is busy (503) or wrapped its JSON in a code fence | the assistant now bounds each model call at 12 seconds and reads fenced JSON; if it still degrades, wait or switch the profile |
 | A repeat of the scenario fails at the statement or at the proposal | an earlier run's lines or open items of the same amount | the scenario uses its own data per run; pull the current `landscape/scenario.py` |
-| Billing shows a charge | something outside the free tier | find it in Billing, Reports, group by SKU; destroy it; do not upgrade |
 
 
 ## Closing the exception after an approved write-off (GCP-02 A.1)
@@ -218,7 +213,7 @@ After the ledger shows the adjustment, the assistant calls reconciliation's `POS
 python ../landscape/live_trials.py --trials 5 --pause 15 --report trials-$(date +%F)-$LLM_MODEL_ID.json
 ```
 
-Five trials of the six scenarios is about 50 model requests and 8 minutes. Free-tier limits apply per project per day (see the model table in the GCP-02 plan); run one model per day and keep the report, which names the model, date, trials and pause.
+Five trials of the six scenarios is about 50 model requests and 8 minutes. The model's limits apply per project per day (see the model table in the GCP-02 plan); run one model per day and keep the report, which names the model, date, trials and pause.
 
 ## Following one run through the services (GCP-02 Phase B, item 3)
 
@@ -236,7 +231,7 @@ Each scenario run buys 3 printers and 2 to 21 scanners from O2C, whose stock is 
 
 ## Service level objectives (GCP-02 Phase B, item 8)
 
-`landscape/observability` creates, from Cloud Run's own request metrics (not charged; an SLO has no price): an availability SLO for each of the five services (99% of requests are not server errors, 28 days), a latency SLO for the two services with no model in the path (settlement and reconciliation: 95% of requests within 1 s), and a fast-burn alert for each (the error budget spent 10 times faster than allowed, over one hour). The alerts have no notification channel unless you pass `notification_channels`, so nothing is sent; the alerting charge in Google's table starts on 1 September 2027. Apply it by hand once the five services exist:
+`landscape/observability` creates, from Cloud Run's own request metrics : an availability SLO for each of the five services (99% of requests are not server errors, 28 days), a latency SLO for the two services with no model in the path (settlement and reconciliation: 95% of requests within 1 s), and a fast-burn alert for each (the error budget spent 10 times faster than allowed, over one hour). The alerts have no notification channel unless you pass `notification_channels`, so nothing is sent. Apply it by hand once the five services exist:
 
 ```bash
 cd landscape/observability && terraform init && terraform apply -var project_id=finance-ai-landscape-123456
@@ -286,11 +281,11 @@ The optimisation: a request that names a record and says plainly what it wants (
 A question about rules rather than records ("What is the write-off limit?", "How are short payments handled?", "Who approves an adjustment?") has the intent `POLICY`: the EvidenceAgent searches the customer's synthetic documents instead of the systems of record, and the InvestigatorAgent answers from the passages and cites them (`doc:acme/write-off-policy#limits`). The same grounding as for records applies: a figure the answer states must occur in a cited passage, or the answer falls back to the passages themselves.
 
 - Documents are markdown in `genai-assistant-service/policies/documents/` (shared) and `.../<tenant>/` (that tenant's own; a tenant never sees another's). Each `##` section is one passage. They ship in the image with the policies, so changing a document is a deploy.
-- Search is lexical (BM25), with no embeddings, no model and no network: deterministic, free, and enough for a corpus of this size. The `search()` function is the seam where a vector store would go for a large corpus.
+- Search is lexical (BM25), with no embeddings, no model and no network: deterministic and enough for a corpus of this size. The `search()` function is the seam where a vector store would go for a large corpus.
 - A document that disagrees with the enforced policy would mislead a customer, so `tests/test_documents.py` compares each tenant's document limits, currencies and expiry with `policies/customers/<tenant>.yaml` in CI. Change one and the other fails the build.
 - To onboard a customer's documents: add `policies/documents/<tenant>/*.md`, run the tests, deploy with `promote`.
 - Live check: the case `policy_answer_comes_from_the_documents` in `landscape/live_trials.py`.
 
 ### Log-based metrics for the model's share of the work (GCP-02 Phase B leftover)
 
-The assistant writes one JSON line per answered request (`event: assistant_answer`: status, intent, degraded, intent_by, tokens; never the question or the user). The same `landscape/observability` stack turns them into two log-based metrics: `assistant_answers` (a counter labelled by status, intent, degraded and intent_by) and `assistant_tokens` (a distribution). The first answers "how often did the deterministic fallback replace the model?" (`degraded=true` over all answers); the second "what does a request cost?". Free-tier allowance for logs-based metrics: Cloud Logging's free allocation covers this volume. Apply with the command above (the new metrics are created; the SLOs stay), then in Monitoring, Metrics explorer, choose `logging.googleapis.com/user/assistant_answers`, group by `degraded`. Metrics only count lines logged after they exist.
+The assistant writes one JSON line per answered request (`event: assistant_answer`: status, intent, degraded, intent_by, tokens; never the question or the user). The same `landscape/observability` stack turns them into two log-based metrics: `assistant_answers` (a counter labelled by status, intent, degraded and intent_by) and `assistant_tokens` (a distribution). The first answers "how often did the deterministic fallback replace the model?" (`degraded=true` over all answers); the second "what does a request cost?". Apply with the command above (the new metrics are created; the SLOs stay), then in Monitoring, Metrics explorer, choose `logging.googleapis.com/user/assistant_answers`, group by `degraded`. Metrics only count lines logged after they exist.
