@@ -11,7 +11,7 @@
 | Data | Where it lives | Classification if it were real | Retention here | Protection |
 |---|---|---|---|---|
 | Orders, customers, amounts, currencies | O2C state (Firestore) | Confidential | until teardown | private Cloud Run, tenant-scoped keys |
-| Settlements and the ledger | PostgreSQL on an Always Free VM (no external address) | Restricted (financial) | until teardown; daily `pg_dump` in a bucket, restorable | VM account can create backups only; IAP for operators; secrets in Secret Manager |
+| Settlements and the ledger | PostgreSQL on a VM (no external address) | Restricted (financial) | until teardown; daily `pg_dump` in a bucket, restorable | VM account can create backups only; IAP for operators; secrets in Secret Manager |
 | Bank lines, payer account references, open items | reconciliation state (Firestore) | Restricted | until teardown | private; one tenant per deployment |
 | Audit findings (risk, rule hits) | audit-ai state | Confidential | until teardown | private; Pub/Sub push with signed tokens |
 | Approvals, proposals, receipts, idempotency claims | assistant state (Firestore) | Confidential | until teardown (approvals expire after 24 h or 48 h for new decisions; records stay) | tenant-scoped keys, compare-and-set |
@@ -23,7 +23,7 @@
 ## Handling rules
 
 1. **Masking.** IBAN, payment-card numbers and e-mail addresses are masked in answers by default; a customer can add masks (Globex: US phone and bank account numbers).
-2. **Model provider.** Requests to the Gemini free tier may be used by the provider to improve its products. This is acceptable only because the data is synthetic; a real deployment needs a provider and a plan with contractual no-training terms and a data-processing agreement.
+2. **Model provider.** Requests to the model provider may be retained or used by the provider depending on its terms. This is acceptable only because the data is synthetic; a real deployment needs a provider and a plan with contractual no-training terms and a data-processing agreement.
 3. **Identity.** People appear as e-mail addresses of the owner's own accounts and stand-in service accounts. They are not published in documents or sent to external services.
 4. **Deletion.** Teardown destroys every stack, deletes the Firestore data, the backup bucket, the secrets and the WIF provider ([teardown](../operations/teardown-and-exit.md)).
 5. **Evidence.** Screenshots and logs saved into `docs/assets/evidence` are checked for anything identifying before commit.

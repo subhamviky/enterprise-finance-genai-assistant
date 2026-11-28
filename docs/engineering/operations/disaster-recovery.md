@@ -12,7 +12,7 @@
 | Assistant state (approvals, claims) | service restart or redeploy | state is in Firestore, not the service | an approval survived a redeploy and posted once (drill 4) |
 | Any Cloud Run service | bad revision | traffic split and rollback to the previous revision | automatic rollback on a failed gate (Drill 6) |
 | Firestore | regional outage, deletion | **none beyond Google's own durability**: no export is scheduled | not tested |
-| The whole project | deletion or trial expiry | Terraform stacks, scripts and documents are in git; state and data are not | rebuild is timed in Phase D |
+| The whole project | deletion | Terraform stacks, scripts and documents are in git; state and data are not | rebuild is timed in Phase D |
 
 ## Objectives
 
@@ -33,7 +33,7 @@
 
 ## Gaps
 
-No scheduled Firestore export; backups live in the same project as the data they protect; restoring over the live database is described, not drilled; no multi-region design. These are acceptable for synthetic data on a free tier and would not be for real money.
+No scheduled Firestore export; backups live in the same project as the data they protect; restoring over the live database is described, not drilled; no multi-region design. These are acceptable for synthetic data and would not be for real money.
 
 ## Testing the plan
 

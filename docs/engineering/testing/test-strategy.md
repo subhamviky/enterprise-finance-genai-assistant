@@ -39,7 +39,7 @@
 
 ## Known gaps
 
-No load or soak test (free-tier limits make one unrepresentative); no mutation testing; no property-based tests of the policy (the limit and currency cases are table-driven); the live model's behaviour is sampled, not covered; the cloud scenario cannot run the requester-approves-own case (step 7a) with one stand-in account (covered locally and in tests).
+No load or soak test (the deployment is one instance per service); no mutation testing; no property-based tests of the policy (the limit and currency cases are table-driven); the live model's behaviour is sampled, not covered; the cloud scenario cannot run the requester-approves-own case (step 7a) with one stand-in account (covered locally and in tests).
 
 ## Metrics we look at
 

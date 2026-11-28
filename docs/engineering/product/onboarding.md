@@ -19,7 +19,7 @@ poetry run pytest -q                         # 176 tests, about 5 seconds, simul
 poetry run python ../landscape/measure.py --runs 1 --compare     # model calls per request, offline
 ```
 
-The simulated model needs no key. To use the real model: `E2A_PROVIDER_PROFILE=gemini_api`, `GEMINI_API_KEY`, `LLM_MODEL_ID` (free tier; see [cost and capacity](../operations/cost-and-capacity.md) before running anything live).
+The simulated model needs no key. To use the real model: `E2A_PROVIDER_PROFILE=gemini_api`, `GEMINI_API_KEY`, `LLM_MODEL_ID` (see [capacity](../operations/capacity.md) for the model's rate limits before running anything live).
 
 ## Map of the code
 
@@ -40,7 +40,7 @@ The simulated model needs no key. To use the real model: `E2A_PROVIDER_PROFILE=g
 - One concern per branch; run the tests before pushing; CI must be green to merge.
 - Add a regression test for every bug, and an [ADR](../adr/0000-template.md) for every decision you would have to explain later.
 - A finding from a live run or a drill becomes a test and, if it cost real time, a [post-incident review](../postmortems/TEMPLATE.md).
-- Never use real data. Never upgrade the cloud trial. Never put a key in the repository.
+- Never use real data. Never put a key in the repository.
 - Cloud actions go through the workflows (`ops`, `promote`, `landscape-gcp`); Terraform applies are the owner's, from Cloud Shell.
 
 ## Who to ask

@@ -9,7 +9,7 @@
 | The ledger (settlement-service's PostgreSQL) | money records; a wrong posting is the worst outcome |
 | The approval record and the idempotency claim | they decide whether an adjustment is posted, and once |
 | Tenant separation | one customer must never read or approve another's records |
-| The Gemini API key and the service identities | abuse costs quota (free tier) and could impersonate a person |
+| The Gemini API key and the service identities | abuse consumes the model's rate limit and could impersonate a person |
 | The audit trail (correlation id, receipts, audit-ai findings) | accountability |
 
 ## 2. Trust boundaries and actors
@@ -40,7 +40,7 @@ Actors: an investigator, an approver, an operator (the owner), a hostile caller 
 | T9 | **Information disclosure**: personal data in answers or logs | output, logs | IBAN, card, e-mail (and per customer US phone and account) are masked on the way out; the metric line holds no question text and no user | governance redaction, ADR 0022 |
 | T10 | **Information disclosure**: secrets | repo, images | no key exists for CI (WIF); the Gemini key is a Secret Manager secret; the runtime image has no `pip`; the vulnerability scan blocks delivery | ADR 0005, 0020 |
 | T11 | **Denial of service**: one tenant fills capacity | assistant | per-instance, per-tenant in-flight share; over-limit gets a retryable 503 | ADR 0012 |
-| T12 | **Denial of service**: quota exhaustion on the free model | model | every call is bounded; a 429/503 degrades to the verified facts; live runs stop on a 429 | ADR 0006 |
+| T12 | **Denial of service**: rate-limit exhaustion on the model | model | every call is bounded; a 429/503 degrades to the verified facts; live runs stop on a 429 | ADR 0006 |
 | T13 | **Elevation of privilege**: a role acts as approver, or the requester approves their own | approval | the decider must hold the customer's approver role and differ from the requester; several approvers must be distinct | `_authorize_decision`, `test_customers.py` |
 | T14 | **Elevation of privilege**: a compromised database host reads or deletes backups | backups | the VM's account can create backup objects only; restoring is an operator act | post-incident review 0007 |
 | T15 | **Elevation of privilege**: abuse of the deployer | CI | WIF restricted to the owner's repositories; the deployer cannot read logs; at teardown the provider and secrets are deleted | ADR 0005 |

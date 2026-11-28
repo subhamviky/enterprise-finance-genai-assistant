@@ -18,4 +18,4 @@ B. `max_inflight_per_tenant` (4 of 8); a tenant over its share is refused with a
 
 ## Consequences
 
-Simple and testable with an async gate. With several instances a tenant could hold more slots in total (gap G-11); at one instance on the free tier this does not occur.
+Simple and testable with an async gate. With several instances a tenant could hold more slots in total (gap G-11); with one instance per service, as deployed, this does not occur.
