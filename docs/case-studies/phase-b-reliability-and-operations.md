@@ -1,6 +1,6 @@
 # Case study: making the landscape operable (GCP-02 Phase B)
 
-*Simulated customer, real cloud: five services on the free tier of Google Cloud, a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves. Dates are 26 and 27 November 2026. Every number below is from a run named in `DRILL_RESULTS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
+*Simulated customer, real cloud: five services on Google Cloud, a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves. Dates are 26 and 27 November 2026. Every number below is from a run named in `DRILL_RESULTS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
 
 ## Situation
 
@@ -9,7 +9,7 @@ By the end of Phase A the landscape ran end to end on the real cloud: an order, 
 ## What was built
 
 - **One correlation id through all five services.** The scenario sends one id on every call; each service logs one JSON line per request with it; a check script counts it in each service's log. Verified on the cloud: one run's id appeared in all five.
-- **Service level objectives as code.** An availability objective per service and a latency objective for the two services with no language model in the path, on Cloud Run's own metrics (free), each with a fast-burn alert. Created by Terraform and tested with a mocked provider in CI.
+- **Service level objectives as code.** An availability objective per service and a latency objective for the two services with no language model in the path, on Cloud Run's own metrics, each with a fast-burn alert. Created by Terraform and tested with a mocked provider in CI.
 - **Four failure drills on the real cloud, and a matrix of them in CI.** Stop the ledger database VM; pause Pub/Sub delivery to the audit service; restore the ledger from its daily backup; redeploy the assistant while an approval waits.
 - **Approval recovery.** An approval survives a restart and a redeploy and posts exactly once; an approval nobody answers expires after 24 hours (HTTP 410), posting nothing.
 

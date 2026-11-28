@@ -1,6 +1,6 @@
 # Failure drills on the real cloud (GCP-02 Phase B)
 
-Each drill breaks one thing on purpose, watches what the system does, restores it, and records how long recovery took. They run in Cloud Shell, cost nothing (they stop and start resources that are already running, and use no model), and each ends with a table row to fill in for the evidence. Do them one at a time, on a quiet landscape, and run `landscape-gcp` on `main` first so you start from a known good state.
+Each drill breaks one thing on purpose, watches what the system does, restores it, and records how long recovery took. They run in Cloud Shell (they stop and start resources that are already running, and use no model), and each ends with a table row to fill in for the evidence. Do them one at a time, on a quiet landscape, and run `landscape-gcp` on `main` first so you start from a known good state.
 
 ```bash
 PROJECT=finance-ai-landscape-123456; REGION=us-central1; ZONE=$REGION-a
@@ -14,7 +14,7 @@ health() { curl -s -o /dev/null -w '%{http_code}' -m 10 -H "Authorization: Beare
 
 ## Drill 1: the ledger database VM stops
 
-**What it shows:** settlement-service depends on PostgreSQL on one Always Free VM. With the VM stopped, the service must refuse work, not corrupt or invent anything; after the VM starts, it must recover by itself, with the data intact.
+**What it shows:** settlement-service depends on PostgreSQL on one VM. With the VM stopped, the service must refuse work, not corrupt or invent anything; after the VM starts, it must recover by itself, with the data intact.
 
 ```bash
 echo "before: $(health)"                                              # expect 200

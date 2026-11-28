@@ -1,6 +1,6 @@
 # Case study: making the assistant customer-shaped and shippable (GCP-02 Phase C)
 
-*Simulated customers, real cloud: a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves, on the free tier of Google Cloud. Dates are 27 to 29 November 2026. Numbers marked **[to fill]** come from runs not yet made when this was written; every other number is from a run or a test named in `DRILLS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
+*Simulated customers, real cloud: a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves, on Google Cloud. Dates are 27 to 29 November 2026. Numbers marked **[to fill]** come from runs not yet made when this was written; every other number is from a run or a test named in `DRILLS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
 
 ## Situation
 
@@ -22,7 +22,7 @@ After Phase B the landscape ran, recovered and could be traced. It still behaved
 |---|---|
 | Tests | 176 pass (from 107 at the start of Phase C), including 45 adversarial and 24-tenant isolation |
 | Model calls per request, intent by rules vs model (simulated model, exact) | 2 → 1 for every request type; tokens 12 to 23 % fewer |
-| The same on the live model, Gemini free tier, 3 runs | **[to fill: calls, tokens, seconds before and after]** |
+| The same on the live model, Gemini, 3 runs | **[to fill: calls, tokens, seconds before and after]** |
 | Promotion, good candidate | **[to fill: revisions, gate results, minutes from start to 100 %]** |
 | Promotion, deliberately broken candidate | **[to fill: which gate failed, seconds from the failed gate to 100 % back on the previous revision]** |
 
