@@ -18,4 +18,4 @@ B. `sure_intent` returns an intent only for an unambiguous request; an unclear r
 
 ## Consequences
 
-One model call fewer per plain request (simulated: 2 to 1 calls, 12 to 23% fewer tokens; live numbers in EVALUATION_REPORT.md). A rule-misread is limited because policy checks and approval still apply.
+One model call fewer per plain request. Measured live on `gemini-3.5-flash-lite` (3 runs, medians): 2 to 1 calls, 23 to 30% fewer tokens, no reliable saving in seconds (EVALUATION_REPORT.md). A rule-misread is limited because policy checks and approval still apply.

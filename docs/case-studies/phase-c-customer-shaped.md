@@ -22,7 +22,7 @@ After Phase B the landscape ran, recovered and could be traced. It still behaved
 |---|---|
 | Tests | 176 pass (from 107 at the start of Phase C), including 45 adversarial and 24-tenant isolation |
 | Model calls per request, intent by rules vs model (simulated model, exact) | 2 → 1 for every request type; tokens 12 to 23 % fewer |
-| The same on the live model, Gemini, 3 runs | **[to fill: calls, tokens, seconds before and after]** |
+| The same on the live model (`gemini-3.5-flash-lite`, 3 runs, medians, 29 November) | model calls 2 → 1 for every request; tokens 1250 → 959 (**23 % fewer**) for a question, 1069 → 813 (**24 %**) for an explanation, 1086 → 764 (**30 %**) for a proposal; seconds: no gain for a question (2.51 → 2.55) or an explanation (4.14 → 4.78, within the run-to-run noise), a proposal 2.37 → 0.87 |
 | Promotion, good candidate | 00022-vjt → c22608478: both gates passed (82 s and 70 s); 3 min 25 s from start to 100 %, 4 min 38 s whole run (29 November) |
 | Promotion, deliberately broken candidate | gate10 failed at step 5 (reconciliation unreachable); **16 s** from the failed gate to the previous revision serving again; steps 1 to 4 had passed, so the fault was localised |
 

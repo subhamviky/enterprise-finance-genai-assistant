@@ -190,3 +190,21 @@ Why Gemma's investigate trials fell back (a re-run of that scenario printing the
 | More trials and more models | five trials per scenario on one model is the baseline above; repeat with more trials and with Gemma 4 26B, one model per day, same scenarios and trial count |
 | Several live runs in one day | each process counts its own daily budget; the model's daily limit is per project and day (resets at midnight Pacific time), so plan runs across days and keep a tally |
 | Model availability | the hosted model answered 429 and 503 at times; the answers then degrade to the verified facts and say so |
+
+## What one request costs, with and without the intent read by rules (GCP-02 Phase C, item 6)
+
+`landscape/measure.py --runs 3 --compare`, 29 November 2026, `gemini-3.5-flash-lite`, the four systems as in-process stand-ins (only the model is live), medians of 3 runs per request and mode. Raw table: `docs/assets/evidence/measure-2026-11-29-gemini-3.5-flash-lite.txt`.
+
+| Request | Mode | Model calls | Tokens | Seconds |
+|---|---|---|---|---|
+| Why is bank line L-1001 unmatched? | model asked | 2 | 1250 | 2.51 |
+| | **rules first** | **1** | **959** (-23 %) | 2.55 |
+| Why was settlement … flagged? | model asked | 2 | 1069 | 4.14 |
+| | **rules first** | **1** | **813** (-24 %) | 4.78 |
+| Propose a write-off, then approve | model asked | 2 | 1086 | 2.37 |
+| | **rules first** | **1** | **764** (-30 %) | 0.87 |
+
+**What it shows.** Reading the intent of a plain request by rules removes one of the two model calls on every path and 23 to 30 % of the tokens. The saving matters for rate limits and for cost at volume.
+
+**What it does not show.** A reliable saving in seconds: the question and the explanation took the same time or slightly longer (within the run-to-run noise of a hosted model), and only the proposal was clearly faster. Latency is dominated by the one remaining model call, not by the intent step. Three runs per cell is a small sample; the figures are medians, not distributions. The seconds exclude the network hops to the real services (stand-ins), so they are not comparable with the 79 and 24 seconds of the cloud scenario.
+

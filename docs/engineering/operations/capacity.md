@@ -24,7 +24,7 @@
 
 ## What one request costs the model
 
-One to three model calls and a few hundred to a few thousand tokens. The intent step is read by rules for a plain request, which removes one call (simulated measurement: 2 to 1 calls and 12 to 23% fewer tokens; live figures in `docs/EVALUATION_REPORT.md`). The `assistant_tokens` and `assistant_answers` metrics give the live distribution once there is traffic.
+One to three model calls and a few hundred to a few thousand tokens. The intent step is read by rules for a plain request, which removes one call (measured live on `gemini-3.5-flash-lite`: 2 to 1 calls and 23 to 30% fewer tokens, about 760 to 960 tokens per plain request; `docs/EVALUATION_REPORT.md`). The `assistant_tokens` and `assistant_answers` metrics give the live distribution once there is traffic.
 
 ## What a larger sizing would have to answer
 

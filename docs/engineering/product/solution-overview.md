@@ -28,7 +28,7 @@ Five services on Google Cloud (the assistant, a settlement ledger, a reconciliat
 | Backups restore | 54 of 54 settlements in 31 s |
 | Hostile input causes no action | 45 adversarial cases, one real firewall gap found and fixed (post-incident review 0010) |
 | Customers do not see each other | 24 tenants, a noisy neighbour refused while a quiet one is served |
-| Cheaper per request | intent read by rules: model calls per plain request 2 to 1 (simulated); live figures in the evaluation report |
+| Cheaper per request | intent read by rules: 2 to 1 model calls per plain request and 23 to 30% fewer tokens on the live model (`docs/EVALUATION_REPORT.md`) |
 
 ## What it is not
 
