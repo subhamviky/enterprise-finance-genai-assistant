@@ -11,12 +11,24 @@ run "an_availability_slo_per_service_and_a_latency_slo_for_the_non_model_path" {
     error_message = "one availability SLO for each of the five services"
   }
   assert {
-    condition     = toset(keys(google_monitoring_slo.latency)) == toset(["reconciliation-service", "settlement-service"])
-    error_message = "latency SLOs only where no model is in the path"
+    condition     = toset(keys(google_monitoring_slo.latency)) == toset(["settlement-service"]) && toset(keys(google_monitoring_slo.latency_user)) == toset(["reconciliation-service"])
+    error_message = "latency SLOs only where no model is in the path; reconciliation's is measured on user-facing requests only"
   }
   assert {
     condition     = !contains(keys(google_monitoring_slo.latency), "genai-assistant-service")
     error_message = "the assistant's latency depends on a language model and has no latency SLO"
+  }
+}
+
+run "reconciliations_latency_slo_excludes_the_scheduled_call" {
+  command = plan
+  assert {
+    condition     = strcontains(google_logging_metric.request_ms["reconciliation-service"].filter, "NOT textPayload:\"/jobs/scheduled\"")
+    error_message = "the scheduled maintenance call must not count toward the user-facing latency objective"
+  }
+  assert {
+    condition     = google_monitoring_slo.latency_user["reconciliation-service"].slo_id == "latency-user"
+    error_message = "a new slo id, so the old objective can be destroyed in the same apply"
   }
 }
 

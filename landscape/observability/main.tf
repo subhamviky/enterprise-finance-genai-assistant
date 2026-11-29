@@ -43,8 +43,14 @@ variable "availability_services" {
 
 variable "latency_services" {
   type        = map(number)
-  description = "Cloud Run services that get a latency SLO (the non-model path) and the threshold in milliseconds. The assistant is left out: its answer waits for a language model."
-  default     = { "settlement-service" = 1000, "reconciliation-service" = 1000 }
+  description = "Cloud Run services that get a latency SLO on Cloud Run's own request metric (the non-model path) and the threshold in milliseconds. The assistant is left out: its answer waits for a language model."
+  default     = { "settlement-service" = 1000 }
+}
+
+variable "user_latency_services" {
+  type        = map(number)
+  description = "Services whose latency SLO is measured on their own request log lines, without the scheduled maintenance call, and the threshold in milliseconds. Reconciliation's scheduler calls /jobs/scheduled every few minutes and each call takes about 2.5 seconds: on Cloud Run's own metric (which has no path label) that background work was two thirds of the requests and put the user-facing objective at -707% of its budget, although every user-facing path answered within a second (29 November 2026)."
+  default     = { "reconciliation-service" = 1000 }
 }
 
 variable "availability_goal" {
@@ -66,7 +72,7 @@ variable "notification_channels" {
 locals {
   filter_base = "metric.type=\"run.googleapis.com/request_count\" resource.type=\"cloud_run_revision\""
   labels      = { landscape = "finance-ai", managed-by = "terraform" }
-  services    = toset(concat(var.availability_services, keys(var.latency_services)))
+  services    = toset(concat(var.availability_services, keys(var.latency_services), keys(var.user_latency_services)))
 }
 
 resource "google_monitoring_custom_service" "run" {
@@ -110,6 +116,49 @@ resource "google_monitoring_slo" "latency" {
   }
 }
 
+# The request log lines each Python service writes (correlation.py): one per request with its path and milliseconds. They
+# reach Cloud Logging as text with a level prefix, so the value is read with a regular expression. The scheduled
+# maintenance call is left out of the measure.
+resource "google_logging_metric" "request_ms" {
+  for_each    = var.user_latency_services
+  name        = "request_ms_${replace(each.key, "-", "_")}"
+  description = "Milliseconds per request of ${each.key}, without /jobs/scheduled"
+  filter      = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${each.key}\" AND textPayload:\"http_request\" AND NOT textPayload:\"/jobs/scheduled\""
+
+  # the request line ends with the milliseconds: ..., "ms": 2286}   (no quote characters needed in the pattern)
+  value_extractor = "REGEXP_EXTRACT(textPayload, \"([0-9]+)[}]$\")"
+
+  metric_descriptor {
+    metric_kind = "DELTA"
+    value_type  = "DISTRIBUTION"
+    unit        = "ms"
+  }
+
+  bucket_options {
+    explicit_buckets {
+      bounds = [50, 100, 250, 500, 1000, 2500, 5000, 10000]
+    }
+  }
+}
+
+resource "google_monitoring_slo" "latency_user" {
+  for_each            = var.user_latency_services
+  service             = google_monitoring_custom_service.run[each.key].service_id
+  slo_id              = "latency-user"
+  display_name        = "${each.key}: ${var.latency_goal * 100}% of user-facing requests answered within ${each.value} ms"
+  goal                = var.latency_goal
+  rolling_period_days = 28
+
+  request_based_sli {
+    distribution_cut {
+      distribution_filter = join(" ", ["metric.type=\"logging.googleapis.com/user/${google_logging_metric.request_ms[each.key].name}\"", "resource.type=\"cloud_run_revision\""])
+      range {
+        max = each.value
+      }
+    }
+  }
+}
+
 resource "google_monitoring_alert_policy" "availability_burn" {
   for_each     = google_monitoring_slo.availability
   display_name = "${each.key} availability: fast burn of the error budget"
@@ -130,7 +179,7 @@ resource "google_monitoring_alert_policy" "availability_burn" {
 }
 
 resource "google_monitoring_alert_policy" "latency_burn" {
-  for_each     = google_monitoring_slo.latency
+  for_each     = merge(google_monitoring_slo.latency, google_monitoring_slo.latency_user)
   display_name = "${each.key} latency: fast burn of the error budget"
   combiner     = "OR"
   user_labels  = local.labels
@@ -152,6 +201,7 @@ output "slos" {
   value = merge(
     { for k, v in google_monitoring_slo.availability : "${k}/availability" => v.goal },
     { for k, v in google_monitoring_slo.latency : "${k}/latency" => v.goal },
+    { for k, v in google_monitoring_slo.latency_user : "${k}/latency-user" => v.goal },
   )
 }
 

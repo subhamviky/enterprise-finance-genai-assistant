@@ -7,7 +7,8 @@
 | Service | SLI | Objective | Window |
 |---|---|---|---|
 | each of the five (assistant, settlement, reconciliation, audit-ai, O2C) | availability: requests not answered with a server error (5xx), from Cloud Run's request count | **99%** | 28 days, rolling |
-| settlement-service, reconciliation-service | latency: requests answered within 1 s, from Cloud Run's request latencies | **95%** | 28 days, rolling |
+| settlement-service | latency: requests answered within 1 s, from Cloud Run's request latencies | **95%** | 28 days, rolling |
+| reconciliation-service | latency: user-facing requests answered within 1 s, from the service's own request log lines **without the scheduled maintenance call** (a log-based metric) | **95%** | 28 days, rolling |
 | genai-assistant-service, audit-ai-service, O2C | **no latency objective**: a language model is in the path and its latency is not ours to promise | n/a | |
 
 The assistant's model use is watched with a different signal: the **degraded-answer rate** (`assistant_answers` with `degraded=true`) and tokens per request (`assistant_tokens`), which are indicators, not objectives (no target until there is traffic to set one against).
@@ -34,3 +35,8 @@ Traffic is a scenario run's few dozen requests, so a single failure moves a perc
 ## Review
 
 Quarterly in a real team; here, before the Phase D evidence capture and again at teardown.
+
+## Why reconciliation's latency objective is measured differently (29 November 2026)
+
+The first version measured reconciliation on Cloud Run's own latency metric, like settlement. On 29 November it was at -707% of its budget although every user-facing path answered within a second. The request logs showed why: the Cloud Scheduler call `/jobs/scheduled` (poll the settlement feed, retry ledger postings, pull the dead-letter subscription) runs every few minutes, takes 2.3 to 2.6 seconds, and was 96 of 96 requests over one second in a 24-hour sample, about two thirds of all requests; the other paths (`/service/v1/exceptions`, `/service/v1/lines/...`, `.../resolve`, `/api/v1/statements`, `/pubsub/bank-lines`) had none. Cloud Run's metric has no path label, so the objective could not exclude it. The objective now reads a log-based metric of the service's own request lines without the scheduled path. The scheduled call is background work and is watched separately: it should stay within a few seconds and must not fail (it counts toward availability). Consequence to remember: the metric depends on the request line's format (`correlation.py`); a change to that line must keep the `"ms"` field last.
+
