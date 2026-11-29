@@ -1,6 +1,6 @@
 # Case study: making the assistant customer-shaped and shippable (GCP-02 Phase C)
 
-*Simulated customers, real cloud: a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves, on Google Cloud. Dates are 27 to 29 November 2026. Numbers marked **[to fill]** come from runs not yet made when this was written; every other number is from a run or a test named in `DRILLS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
+*Simulated customers, real cloud: a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves, on Google Cloud. Dates are 27 to 29 November 2026. Every number is from a run or a test named in `DRILLS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
 
 ## Situation
 
