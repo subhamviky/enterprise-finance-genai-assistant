@@ -15,6 +15,9 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 - Firewall patterns tolerate extra whitespace and filler words ("ignore   the above instructions").
 ### Fixed
 - `promote`: the previous-revision output came from the wrong step.
+- `promote`: the reconciliation URL is set explicitly on every deploy and restored after every break drill (a failed early drill had left the broken value in the service template).
+### Verified
+- Promotion in the cloud (29 November 2026): a good candidate through both gates to 100% in 3 min 25 s; a deliberately broken one rolled back 16 s after its gate failed.
 
 ## 27 November 2026 (Phase B: reliability and operations)
 ### Added

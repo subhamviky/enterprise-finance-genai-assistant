@@ -22,3 +22,11 @@ What it shows about the practice: reliability is stated as an objective with a m
 A proposal was made at 13:32 UTC on revision `genai-assistant-service-00018-nww`; the assistant was redeployed to `00019-h48` while it waited; about 12 minutes later a second person approved it on the new revision. The write-off (adjustment `fac0744b-…`) was posted once and read back from the ledger, the reconciliation exception `BANK-ffe4a6-2` was RESOLVED, and the replay of the same approval was refused. Run `scenario-ffe4a6`; steps and numbers in `DRILL_RESULTS.md`.
 
 What it shows about the practice: state that a human decision depends on is kept outside the service, so a release in the middle of an approval is routine; and the claim is proven both in CI (a second instance on the same state) and on the real cloud.
+
+## 29 November 2026: a deliberately broken candidate is rolled back (drill 6)
+
+![The promote run with a broken candidate, 29 November 2026](assets/evidence/promote-broken-run-2026-11-29.png)
+
+The `promote` workflow on `main` with `break` ticked (run 46223374049). The candidate `c23374049` got 10% of traffic, the 14-step scenario ran against its tag URL, steps 1 to 4 passed (orders paid, audit flag, the statement) and step 5 failed because the candidate's reconciliation URL pointed nowhere. `rollback` put `c22608478` back at 100% and `restore-template` restored the real setting. Timings: the failed gate ended 04:09:31 UTC and the rollback finished at 04:09:47 UTC (16 s).
+
+What it shows about the practice: a change is exposed to a fraction of traffic behind a gate that localises the failure, and the pipeline undoes a bad one on its own, within seconds, and leaves the configuration clean.

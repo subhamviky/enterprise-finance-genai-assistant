@@ -34,6 +34,7 @@
 | Approval returns 403 | requester approving their own, or not the approver role | the approval record | a second person with the approver role |
 | Exceptions stay open after an approved write-off | reconciliation down or refusing the resolve; the receipt says so | the receipt's `exception` field; reconciliation log | the posting stands; re-run `resolve` once reconciliation is back |
 | `promote` failed | a gate failed; `rollback` should have run | the run summary | confirm the previous revision serves 100% (`gcloud run services describe ...`) |
+| A normal candidate fails a step that reads another service | a setting inherited from the service template (review 0011) | compare the serving revision's environment with the candidate's (`gcloud run revisions describe ... --format=json \| jq` on the `*_URL` variables) | restore the setting; redeploy |
 | Delivery pipeline red on the image scan | a vulnerability in the runtime image | the scan's "Where is the finding?" step | see post-incident review 0005 |
 
 ## After

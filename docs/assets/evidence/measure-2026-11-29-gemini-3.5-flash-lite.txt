@@ -1,0 +1,14 @@
+model: gemini-3.5-flash-lite (live), 3 run(s), medians
+
+request [mode]                    calls  tokens  model s  wall s  per agent
+investigate [rules-first]         1      959     2.54     2.55    {'IntentAgent': 0, 'InvestigatorAgent': 1, 'ProposalAgent': 0}  COMPLETED
+investigate [model-asked]         2      1250    2.5      2.51    {'IntentAgent': 1, 'InvestigatorAgent': 1, 'ProposalAgent': 0}  COMPLETED
+explain [rules-first]             1      813     4.77     4.78    {'IntentAgent': 0, 'InvestigatorAgent': 1, 'ProposalAgent': 0}  COMPLETED
+explain [model-asked]             2      1069    4.13     4.14    {'IntentAgent': 1, 'InvestigatorAgent': 1, 'ProposalAgent': 0}  COMPLETED
+propose+approve [rules-first]     1      764     0.83     0.87    {'IntentAgent': 0, 'InvestigatorAgent': 0, 'ProposalAgent': 1}  COMPLETED
+propose+approve [model-asked]     2      1086    2.35     2.37    {'IntentAgent': 1, 'InvestigatorAgent': 0, 'ProposalAgent': 1}  COMPLETED
+
+saved by reading the intent with rules first:
+  investigate        calls 2 -> 1, tokens 1250 -> 959 (23% fewer), wall 2.51s -> 2.55s
+  explain            calls 2 -> 1, tokens 1069 -> 813 (24% fewer), wall 4.14s -> 4.78s
+  propose+approve    calls 2 -> 1, tokens 1086 -> 764 (30% fewer), wall 2.37s -> 0.87s

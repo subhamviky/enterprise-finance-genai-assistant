@@ -274,7 +274,7 @@ python ../landscape/measure.py --runs 3 --compare --report measure-$(date +%F)-$
 E2A_PROVIDER_PROFILE=gemini_api python ../landscape/measure.py --runs 3 --compare --pause 10 --report measure-$(date +%F)-$LLM_MODEL_ID.json   # live: 54 model requests
 ```
 
-The optimisation: a request that names a record and says plainly what it wants ("Why is bank line L-1001 unmatched?", "Propose a write-off for bank line L-1001") is read by the rules, so the IntentAgent makes no model call; an unclear request still goes to the model. Simulated result: 2 model calls become 1 for every request type, and 12 to 23% fewer tokens. The live numbers belong in `docs/EVALUATION_REPORT.md` after the first live run. Safety is unchanged: the ids are the ones in the text, the policy checks and the second person still apply (`tests/test_intent_by_rules.py`).
+The optimisation: a request that names a record and says plainly what it wants ("Why is bank line L-1001 unmatched?", "Propose a write-off for bank line L-1001") is read by the rules, so the IntentAgent makes no model call; an unclear request still goes to the model. Simulated result: 2 model calls become 1 for every request type, and 12 to 23% fewer tokens. The live numbers (29 November 2026) are in `docs/EVALUATION_REPORT.md`: 23 to 30% fewer tokens, one model call fewer on every path, no reliable saving in seconds. Safety is unchanged: the ids are the ones in the text, the policy checks and the second person still apply (`tests/test_intent_by_rules.py`).
 
 ## The customer's documents (GCP-02 Phase C, item 9)
 

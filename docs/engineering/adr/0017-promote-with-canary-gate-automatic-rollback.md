@@ -14,7 +14,7 @@ A) Direct deploy. B) A no-traffic candidate on a tag URL, a 10% shift, the 14-st
 
 ## Decision
 
-B in `.github/workflows/promote.yml`, reusing `landscape-gcp` as the gate; `ops deploy` stays for rebuilding. A `break` switch ships a deliberately broken candidate to demonstrate rollback. A rollback of a broken candidate also writes a clean no-traffic revision so the fault is not left in the service template.
+B in `.github/workflows/promote.yml`, reusing `landscape-gcp` as the gate; `ops deploy` stays for rebuilding. A `break` switch ships a deliberately broken candidate to demonstrate rollback. Every deploy sets the reconciliation URL explicitly, and a `restore-template` job writes a clean no-traffic revision after every break drill, so the fault is never left in the service template (review 0011).
 
 ## Consequences
 

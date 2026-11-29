@@ -1,6 +1,6 @@
 # Case study: making the assistant customer-shaped and shippable (GCP-02 Phase C)
 
-*Simulated customers, real cloud: a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves, on Google Cloud. Dates are 27 to 29 November 2026. Numbers marked **[to fill]** come from runs not yet made when this was written; every other number is from a run or a test named in `DRILLS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
+*Simulated customers, real cloud: a GenAI assistant that investigates bank-line exceptions and proposes write-offs that a second person approves, on Google Cloud. Dates are 27 to 29 November 2026. Every number is from a run or a test named in `DRILLS.md`, `EVIDENCE.md` or `EVALUATION_REPORT.md`.*
 
 ## Situation
 
@@ -22,14 +22,14 @@ After Phase B the landscape ran, recovered and could be traced. It still behaved
 |---|---|
 | Tests | 176 pass (from 107 at the start of Phase C), including 45 adversarial and 24-tenant isolation |
 | Model calls per request, intent by rules vs model (simulated model, exact) | 2 → 1 for every request type; tokens 12 to 23 % fewer |
-| The same on the live model, Gemini, 3 runs | **[to fill: calls, tokens, seconds before and after]** |
-| Promotion, good candidate | **[to fill: revisions, gate results, minutes from start to 100 %]** |
-| Promotion, deliberately broken candidate | **[to fill: which gate failed, seconds from the failed gate to 100 % back on the previous revision]** |
+| The same on the live model (`gemini-3.5-flash-lite`, 3 runs, medians, 29 November) | model calls 2 → 1 for every request; tokens 1250 → 959 (**23 % fewer**) for a question, 1069 → 813 (**24 %**) for an explanation, 1086 → 764 (**30 %**) for a proposal; seconds: no gain for a question (2.51 → 2.55) or an explanation (4.14 → 4.78, within the run-to-run noise), a proposal 2.37 → 0.87 |
+| Promotion, good candidate | 00022-vjt → c22608478: both gates passed (82 s and 70 s); 3 min 25 s from start to 100 %, 4 min 38 s whole run (29 November) |
+| Promotion, deliberately broken candidate | gate10 failed at step 5 (reconciliation unreachable); **16 s** from the failed gate to the previous revision serving again; steps 1 to 4 had passed, so the fault was localised |
 
 ## What went wrong, and what each failure taught
 
-1. **A new pipeline failed three times before it worked, and each failure was informative.** An output wired to the wrong step left the previous revision unknown (the traffic split had `=90`); then the gate failed on step 1. The tag URL and the token audience, the part I had flagged as unverified, worked the first time; what failed was a finite resource.
-2. **A finite resource, again.** The O2C stock tops up once per UTC day by design; the day's stock was already spent by earlier runs, so a second restock the same day added nothing. I had given a command that could not work. The rollback did run correctly each time, which is its own evidence.
+1. **A new pipeline failed four times before it worked, and each failure was informative.** A job output wired to the wrong step left the previous revision unknown (`=90` in the traffic split). Then the gate failed on step 1 twice because of finite stock (below). Then a *normal* candidate failed at step 5 because an earlier failed break drill had left `RECONCILIATION_API_URL=https://reconciliation.invalid` in the service template, so every later deploy inherited it. The tag URL and the token audience, the part I had flagged as unverified, worked the first time.
+2. **A finite resource, again, in two ways.** O2C's stock tops up once per UTC day, and only when an instance starts; a Cloud Scheduler job every five minutes keeps an instance warm, so the top-up needs a fresh revision to fire. My first restock command could not work for either reason. The rollback ran correctly each time, which is its own evidence.
 3. **The adversarial tests found a real gap on the first run.** `ignore   the above instructions` (extra spaces, the word "the") passed the firewall. The patterns were rewritten to tolerate whitespace and filler words, and the case stays in the suite.
 4. **My first tests were wrong, not the system.** An empty question is a validation error (HTTP 400), not a refusal; a request with no record id and no policy words is unsupported by design. Writing the test forced me to state the contract.
 5. **Conformance rules caught design shortcuts.** Per-request governance by overriding a public method, and a protected hook called from outside, both failed the framework's conformance kit and were redesigned (a context manager, a public method) rather than waived.

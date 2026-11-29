@@ -161,12 +161,18 @@ After the broken run confirm, in Cloud Shell, that the service serves the old re
 gcloud run services describe genai-assistant-service --region us-central1 --format='value(status.traffic[0].revisionName,status.traffic[0].percent)'
 ```
 
+Results of 29 November 2026 (run 46222608478 and run 46223374049 in the `promote` workflow):
+
 | Recorded | Normal run | Broken run |
 |---|---|---|
-| Revision before / after | | |
-| Which gate failed | none | gate10 |
-| Seconds from the failed gate to 100% back | n/a | |
-| Service serves | new revision | previous revision |
+| Revision before / after | `genai-assistant-service-00022-vjt` → `c22608478` (100%) | `c22608478` stays at 100%; candidate `c23374049` never kept traffic |
+| Which gate failed | none: gate10 passed in 82 s, gate100 in 70 s | gate10, at scenario step 5 (the assistant could not reach reconciliation) |
+| Time | 3 min 25 s from start to 100%; 4 min 38 s for the whole run | **16 s** from the failed gate (04:09:31 UTC) to the end of the rollback (04:09:47 UTC) |
+| Service serves | the new revision | the previous revision `c22608478`; `restore-template` then restored the real reconciliation URL in the service template (12 s, no traffic moved) |
+
+What the canary showed. In the broken run steps 1 to 4 of the scenario passed on the candidate (orders paid, audit flagged, the statement matched and excepted) and only the step that needs reconciliation failed: the gate localised the fault, not just detected it.
+
+**What the first attempts taught (28 to 29 November 2026):** three runs failed for reasons of their own before this succeeded, and each is written up: a wrong job output (review 0008), spent stock (reviews 0002 and 0008), and a broken setting left in the service template by an earlier failed break drill, which made a *normal* candidate fail the gate (review 0011). The last one led to two changes: every deploy now sets the reconciliation URL explicitly, and a `restore-template` job restores it after every break drill whatever happened above.
 
 **Limits, stated plainly:** the 10% canary gets the scenario's traffic plus whatever real traffic arrives; this landscape has almost none, so the gate, not live error rates, is what catches a bad candidate. `ops deploy` still goes straight to 100%: use `promote` for changes that matter. The tag URL is tested with tokens minted for the service URL; if Cloud Run rejects that audience, `gate10` fails on step 1 with 401 even for a good candidate (see the first-run notes below once it has run).
 
