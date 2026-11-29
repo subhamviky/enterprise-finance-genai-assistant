@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Moves the six stacks' Terraform state from the working directories (Cloud Shell's disk) into the state bucket
+# Moves the seven stacks' Terraform state from the working directories (Cloud Shell's disk) into the state bucket
 # the foundation created, so a reset of Cloud Shell cannot lose it (hub design note GCP-01, step 10).
 # Run in the folder that holds the four cloned repositories (cd ~):
 #   PROJECT=your-project-id bash enterprise-finance-genai-assistant/landscape/move-state.sh
@@ -35,7 +35,8 @@ move payment-reconciliation-engine/reconciliation-service/infra/gcp       reconc
 move financial-settlement-platform/audit-ai-service/infra/gcp             audit
 move order-to-cash-agentic-ai/o2c-agent-service/infra                     o2c
 move enterprise-finance-genai-assistant/genai-assistant-service/infra     assistant
+move enterprise-finance-genai-assistant/landscape/observability            observability
 
 echo
 echo "Check: gcloud storage ls -r gs://$BUCKET/ | grep tfstate"
-echo "Each stack now keeps its state in the bucket; the local terraform.tfstate files are left in place as a copy."
+echo "Each of the seven stacks now keeps its state in the bucket; the local terraform.tfstate files are left in place as a copy."
