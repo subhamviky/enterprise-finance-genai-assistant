@@ -5,7 +5,7 @@ How this project is decided, secured, operated and learned from. The design docu
 | Area | Document |
 |---|---|
 | Decisions | [Architecture decision records](adr/README.md) (23) |
-| Learning from failure | [Post-incident reviews](postmortems/README.md) (11) |
+| Learning from failure | [Post-incident reviews](postmortems/README.md) (12) |
 | Security | [Threat model](security/threat-model.md), [data classification](security/data-classification.md), `SECURITY.md` |
 | Reliability | [SLOs and error-budget policy](operations/slo-and-error-budget.md), [incident response](operations/incident-response.md), [disaster recovery](operations/disaster-recovery.md) |
 | Delivery | [Release process](operations/release-process.md), `CHANGELOG.md` |

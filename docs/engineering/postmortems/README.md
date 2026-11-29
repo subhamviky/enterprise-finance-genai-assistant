@@ -17,3 +17,4 @@ Template: [`TEMPLATE.md`](TEMPLATE.md). Severity here is by what it would mean i
 | [0009](0009-cloud-shell-network-failures.md) | Cloud Shell could not push images or apply Terraform | SEV-4 | environment |
 | [0010](0010-firewall-pattern-gap.md) | The prompt-injection firewall missed `ignore   the above instructions` | SEV-3 | gap found before use |
 | [0011](0011-broken-setting-left-in-service-template.md) | A broken setting left in the service template made a normal candidate fail the gate | SEV-4 | drill clean-up, shared configuration |
+| [0012](0012-metric-line-was-not-json-in-cloud-logging.md) | The log-based metrics saw nothing: the answer line was plain text in Cloud Logging | SEV-4 | test asserted the wrong layer |
