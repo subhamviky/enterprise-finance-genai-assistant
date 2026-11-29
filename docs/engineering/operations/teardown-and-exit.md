@@ -14,7 +14,7 @@ The repositories, the Terraform stacks, the tests, the documents, the captured e
 | Evaluation results (multi-trial reports, model comparison, measurements) | the JSON reports and `docs/EVALUATION_REPORT.md` |
 | SLO screenshots and the metrics explorer view | Cloud Monitoring screenshots |
 | Drill results and timings (including a timed destroy and rebuild) | `docs/DRILL_RESULTS.md` |
-| Terraform state | move to the gcs backend first (`landscape/move-state.sh`) so the destroy is repeatable |
+| Terraform state | **done on 29 November 2026**: all seven stacks (foundation, settlement, reconciliation, audit, o2c, assistant, observability) keep their state in `gs://<project>-tfstate/<stack>/default.tfstate` (`landscape/move-state.sh`), so the destroy is repeatable from any shell; re-run the script after adding a stack |
 
 ## Order of destruction (reverse of creation)
 

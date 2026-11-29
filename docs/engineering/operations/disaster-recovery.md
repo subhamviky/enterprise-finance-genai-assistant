@@ -12,7 +12,7 @@
 | Assistant state (approvals, claims) | service restart or redeploy | state is in Firestore, not the service | an approval survived a redeploy and posted once (drill 4) |
 | Any Cloud Run service | bad revision | traffic split and rollback to the previous revision | automatic rollback on a failed gate (Drill 6) |
 | Firestore | regional outage, deletion | **none beyond Google's own durability**: no export is scheduled | not tested |
-| The whole project | deletion | Terraform stacks, scripts and documents are in git; state and data are not | rebuild is timed in Phase D |
+| The whole project | deletion | Terraform stacks, scripts and documents are in git; the Terraform state is in the project's state bucket (29 November 2026) but data is not | rebuild is timed in Phase D |
 
 ## Objectives
 

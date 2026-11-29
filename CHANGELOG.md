@@ -17,6 +17,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 - `promote`: the previous-revision output came from the wrong step.
 - `promote`: the reconciliation URL is set explicitly on every deploy and restored after every break drill (a failed early drill had left the broken value in the service template).
 ### Verified
+- Terraform state of all seven stacks moved into the state bucket (`landscape/move-state.sh`, now including the observability stack), 29 November 2026.
 - Promotion in the cloud (29 November 2026): a good candidate through both gates to 100% in 3 min 25 s; a deliberately broken one rolled back 16 s after its gate failed.
 
 ## 27 November 2026 (Phase B: reliability and operations)
