@@ -16,3 +16,4 @@ Template: [`TEMPLATE.md`](TEMPLATE.md). Severity here is by what it would mean i
 | [0008](0008-promotion-pipeline-first-runs-failed.md) | The promotion pipeline's first runs failed | SEV-4 | defect, finite resource |
 | [0009](0009-cloud-shell-network-failures.md) | Cloud Shell could not push images or apply Terraform | SEV-4 | environment |
 | [0010](0010-firewall-pattern-gap.md) | The prompt-injection firewall missed `ignore   the above instructions` | SEV-3 | gap found before use |
+| [0011](0011-broken-setting-left-in-service-template.md) | A broken setting left in the service template made a normal candidate fail the gate | SEV-4 | drill clean-up, shared configuration |

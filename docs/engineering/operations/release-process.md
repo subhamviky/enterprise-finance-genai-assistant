@@ -28,7 +28,7 @@ Automatic when a gate fails. Manual at any time:
 gcloud run services update-traffic genai-assistant-service --region us-central1 --to-revisions <previous revision>=100
 ```
 
-A broken environment variable on a candidate persists in the service template; the rollback job therefore also writes a clean no-traffic revision (only for the `break` drill). If you roll back by hand after a bad setting, do the same.
+A broken environment variable on a candidate persists in the service template. Every deploy therefore sets the reconciliation URL explicitly, and the `restore-template` job writes a clean no-traffic revision after every break drill, whatever happened above. If you roll back by hand after a bad setting, do the same.
 
 ## Emergency and rebuild paths
 
