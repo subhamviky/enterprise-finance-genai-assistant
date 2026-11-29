@@ -30,3 +30,33 @@ What it shows about the practice: state that a human decision depends on is kept
 The `promote` workflow on `main` with `break` ticked (run 46223374049). The candidate `c23374049` got 10% of traffic, the 14-step scenario ran against its tag URL, steps 1 to 4 passed (orders paid, audit flag, the statement) and step 5 failed because the candidate's reconciliation URL pointed nowhere. `rollback` put `c22608478` back at 100% and `restore-template` restored the real setting. Timings: the failed gate ended 04:09:31 UTC and the rollback finished at 04:09:47 UTC (16 s).
 
 What it shows about the practice: a change is exposed to a fraction of traffic behind a gate that localises the failure, and the pipeline undoes a bad one on its own, within seconds, and leaves the configuration clean.
+
+## 29 November 2026: the assistant's answers as a metric, and a full trace
+
+![assistant_answers by label, Cloud Monitoring, 29 November 2026](assets/evidence/assistant-answers-metric-2026-11-29.png)
+
+The log-based metric `assistant_answers`, created by Terraform from the assistant's one JSON line per answer, after the scenario ran on the promoted revision `genai-assistant-service-c41363157`. The breakdown shows what the metric can answer: how many requests of each `intent` and `status` (AWAITING_APPROVAL, COMPLETED, REFUSED), how many were `degraded` (the deterministic fallback replaced the model), and whether the intent was read by `rules` or by the `model`.
+
+How to read it. The first attempt showed "No data": the answer line was written through the web server's logger, which prefixes `INFO:     `, so Cloud Run stored it as plain text and the metric's filter on the JSON field never matched. The line is now a bare JSON object on stdout (post-incident review 0012). A metric is only as good as the check that it shows data.
+
+**One id through all five services** (`landscape/trace_check.sh scenario-2d3677`, the passing 14-step scenario of 29 November):
+
+```
+o2c-agent-service-dev        20 entries
+settlement-service           31 entries
+audit-ai-service             10 entries
+reconciliation-service       13 entries
+genai-assistant-service      59 entries
+OK: scenario-2d3677 appears in all five services
+```
+
+## 29 November 2026: service level objectives across the landscape
+
+![SLO overview, 5 services, 29 November 2026](assets/evidence/slo-overview-2026-11-29.png)
+
+![reconciliation-service SLO page, 29 November 2026](assets/evidence/slo-reconciliation-2026-11-29.png)
+
+Five services, no SLO alert firing at the time, one service out of budget: `reconciliation-service`. Its availability objective (99% of requests not server errors) has 77.8% of its budget left; its **latency objective (95% of requests within 1000 ms) is out of budget at -707%**, and the alerts timeline shows a service alert between about 12:46 and 12:58 IST that cleared.
+
+How to read it, honestly. Traffic is a few dozen requests per scenario run, so a handful of slow requests (a cold start after idle, the first Firestore transaction on a new instance, several scenario runs and gate runs in the same hour) moves a percentage by a lot. The number shows the mechanism works and that this objective is the one at risk; it does not yet say which requests were slow or why. That is an open investigation, recorded in the action list of the engineering notes, not a conclusion.
+
