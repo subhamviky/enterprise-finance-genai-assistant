@@ -66,3 +66,11 @@ With the ledger VM stopped, settlement-service's health probe answered `503` (27
 
 What it shows about the practice: a failure found by a drill (requests hanging for 30 s) was turned into a one-line configuration change with a test, and the same drill, repeated, shows the change worked in the real system.
 
+## 29 November 2026 (evening): the reconciliation latency objective after the fix
+
+![reconciliation-service SLOs after the change, 29 November 2026](assets/evidence/slo-reconciliation-after-fix-2026-11-29.png)
+
+The same service page some hours after the new objective was applied. The latency objective now reads "95% of user-facing requests answered within 1000 ms" from a log-based metric that leaves out the scheduler's `/jobs/scheduled` call: **100% of its error budget remains and no alert fires**, where the objective on Cloud Run's own metric had been at -707%. Availability: 79.65% of its budget left, no alert.
+
+How to read it. Nothing about the service changed; the measure did. Every user-facing path had answered within a second all along, and the scheduled 2.5-second maintenance call was the whole of the problem (post-incident review 0013). The 100% is a few hours of data, not a track record: it shows the objective is now about the right requests, not that the service is fast under load.
+

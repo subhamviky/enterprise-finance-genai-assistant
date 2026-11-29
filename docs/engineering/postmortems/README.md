@@ -18,3 +18,4 @@ Template: [`TEMPLATE.md`](TEMPLATE.md). Severity here is by what it would mean i
 | [0010](0010-firewall-pattern-gap.md) | The prompt-injection firewall missed `ignore   the above instructions` | SEV-3 | gap found before use |
 | [0011](0011-broken-setting-left-in-service-template.md) | A broken setting left in the service template made a normal candidate fail the gate | SEV-4 | drill clean-up, shared configuration |
 | [0012](0012-metric-line-was-not-json-in-cloud-logging.md) | The log-based metrics saw nothing: the answer line was plain text in Cloud Logging | SEV-4 | test asserted the wrong layer |
+| [0013](0013-latency-objective-measured-the-wrong-requests.md) | A latency objective measured the scheduler's calls, not the users' | SEV-4 | objective on the wrong request stream |
