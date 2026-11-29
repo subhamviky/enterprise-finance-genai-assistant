@@ -18,4 +18,4 @@ B (`application-gcp.yml`, tested by `GcpPoolSettingsTests`); drill 1 was repeate
 
 ## Consequences
 
-Callers get a fast 5xx they can handle. A short database stall now fails requests that 30 s would have survived; acceptable for this workload.
+Verified in the cloud (29 November 2026): with the VM stopped, the health probe answers 503 (it was no answer) and a request answers 503 in 5.27 s. Callers get a fast 5xx they can handle. A short database stall now fails requests that 30 s would have survived; acceptable for this workload.
