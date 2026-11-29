@@ -37,4 +37,4 @@ No scheduled Firestore export; backups live in the same project as the data they
 
 ## Testing the plan
 
-The four drills are the tests (`docs/DRILLS.md`, `docs/DRILL_RESULTS.md`). Repeat drill 1 after the 5 s database connection timeout to measure its effect, and time a full rebuild in Phase D.
+The four drills are the tests (`docs/DRILLS.md`, `docs/DRILL_RESULTS.md`); drill 1 was repeated after the 5 s database connection timeout (29 November 2026). A full rebuild is timed in Phase D.

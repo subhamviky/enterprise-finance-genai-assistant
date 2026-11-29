@@ -24,6 +24,19 @@ The scenario failed again after the ledger had recovered. The correlation id (it
 
 Two lessons recorded: (1) a test that consumes finite seeded resources (the ledger account earlier, the stock now) will eventually fail for reasons unrelated to the code under test, so such a scenario needs a restock or a reset by design; (2) the run's correlation id turned "step 1 failed" into a diagnosis without logging in to any service.
 
+### Drill 1 repeated with the 5-second database timeout (29 November 2026)
+
+The same drill, after settlement-service was redeployed with the pool's connection timeout shortened from 30 s to 5 s (`application-gcp.yml`).
+
+| Measured | First run (27 Nov, 30 s) | Repeat (29 Nov, 5 s) |
+|---|---|---|
+| `/actuator/health` with the VM stopped (45 s after the stop, 10 s probe) | `000`: no answer | **`503`** |
+| One request with a 40 s limit while the VM was stopped | not measured | **`503` in 5.27 s** |
+| Start request to health 200 | 40 s | **38 s** |
+| `landscape-gcp` after recovery | failed during the outage, passed after | **passed, 14 of 14, 94 s** (run 46285491692, `scenario-c95206`) |
+
+What this shows: with the database down a caller now gets a clean, typed 503 after the 5-second connection wait instead of a hang past the probe's limit, so the caller (the assistant, reconciliation, a health check) can react. Recovery did not change (the VM and the database container dominate it), and nothing was lost or half-written: the next scenario run balanced the ledger. The first attempt of this repeat failed at the keyboard, not in the system: a fresh Cloud Shell had empty variables, so the stop command received no zone and did nothing; the drill's helper block now prints its variables and the VM's state before stopping anything.
+
 ## Drill 2: Pub/Sub delivery to audit-ai paused
 
 Run on 27 November 2026. The subscription `audit-settlement-events` was switched to pull-only (its push endpoint removed), the scenario was run while it was paused, then the push settings (endpoint, service account, audience) were restored and the scenario run again.

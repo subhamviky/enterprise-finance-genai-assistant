@@ -14,7 +14,7 @@ A) Keep 30 s. B) Shorten the pool's connection timeout to 5 s so failures are ty
 
 ## Decision
 
-B (`application-gcp.yml`, tested by `GcpPoolSettingsTests`); drill 1 is to be repeated to measure the effect.
+B (`application-gcp.yml`, tested by `GcpPoolSettingsTests`); drill 1 was repeated on 29 November 2026 to measure the effect.
 
 ## Consequences
 

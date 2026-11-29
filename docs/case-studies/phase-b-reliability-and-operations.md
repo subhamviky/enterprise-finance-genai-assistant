@@ -39,7 +39,7 @@ The scenario no longer drains anything; reconciliation consumes the open item it
 
 - Traffic here is small (a scenario run is a few dozen requests), so an objective's percentage swings on a handful of requests. The numbers show the mechanism works, not a service's real reliability.
 - Four drills on one deployment are not a reliability programme. There is no load test, no regional failure, no chaos in production.
-- Cloud Trace spans, a log-based token and fallback metric, and a shorter database connection timeout (30 s today, so an outage makes requests hang rather than fail fast) are recorded but not done.
+- Cloud Trace spans, a log-based token and fallback metric, and are recorded as not done. Since then the log-based answer metric, the shorter database connection timeout (5 s; with the VM stopped a request now fails with a 503 in 5.3 s instead of hanging, 29 November) and the second SLO screenshot were done.
 - One author, one project, simulated customer.
 
 ## Where to look
