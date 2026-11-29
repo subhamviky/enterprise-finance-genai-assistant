@@ -31,9 +31,9 @@ Then confirm nothing was lost: run `landscape-gcp` on `main`; all 14 steps shoul
 
 | Recorded | Value |
 |---|---|
-| Health while the VM was stopped | |
-| Seconds from the start request to health 200 | |
-| `landscape-gcp` after recovery | pass / fail |
+| Health while the VM was stopped | 27 Nov: `000` (no answer); 29 Nov with the 5 s timeout: `503`, and one request answered `503` in 5.27 s |
+| Seconds from the start request to health 200 | 40 s (27 Nov), 38 s (29 Nov) |
+| `landscape-gcp` after recovery | pass (14 of 14, both times) |
 
 **Why it recovers by itself:** the database container is a systemd service with `Restart=always` that waits for the password from Secret Manager (retries for up to 10 minutes) before starting; the data is on the VM's persistent disk. Cloud Run's startup probe (`/actuator/health`) keeps new instances out of service until the database answers.
 

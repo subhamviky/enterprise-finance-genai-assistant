@@ -60,3 +60,9 @@ Five services, no SLO alert firing at the time, one service out of budget: `reco
 
 How to read it, honestly. Traffic is a few dozen requests per scenario run, so a handful of slow requests (a cold start after idle, the first Firestore transaction on a new instance, several scenario runs and gate runs in the same hour) moves a percentage by a lot. The number shows the mechanism works and that this objective is the one at risk; it does not yet say which requests were slow or why. That is an open investigation, recorded in the action list of the engineering notes, not a conclusion.
 
+## 29 November 2026: the ledger outage, repeated (drill 1)
+
+With the ledger VM stopped, settlement-service's health probe answered `503` (27 November: `000`, no answer within 10 s), one request answered `503` in 5.27 s, and the service was healthy again 38 s after the start request; the 14-step scenario then passed with a balanced ledger. The output of the run is in `docs/DRILL_RESULTS.md`.
+
+What it shows about the practice: a failure found by a drill (requests hanging for 30 s) was turned into a one-line configuration change with a test, and the same drill, repeated, shows the change worked in the real system.
+

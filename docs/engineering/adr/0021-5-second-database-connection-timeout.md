@@ -14,8 +14,8 @@ A) Keep 30 s. B) Shorten the pool's connection timeout to 5 s so failures are ty
 
 ## Decision
 
-B (`application-gcp.yml`, tested by `GcpPoolSettingsTests`); drill 1 is to be repeated to measure the effect.
+B (`application-gcp.yml`, tested by `GcpPoolSettingsTests`); drill 1 was repeated on 29 November 2026 to measure the effect.
 
 ## Consequences
 
-Callers get a fast 5xx they can handle. A short database stall now fails requests that 30 s would have survived; acceptable for this workload.
+Verified in the cloud (29 November 2026): with the VM stopped, the health probe answers 503 (it was no answer) and a request answers 503 in 5.27 s. Callers get a fast 5xx they can handle. A short database stall now fails requests that 30 s would have survived; acceptable for this workload.

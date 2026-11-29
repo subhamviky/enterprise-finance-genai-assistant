@@ -6,7 +6,7 @@
 
 | Component | Failure | Protection | Measured |
 |---|---|---|---|
-| Ledger (PostgreSQL on an e2-micro VM) | VM stopped or crashed | systemd restarts the container; the data is on the persistent disk; the password is read from Secret Manager at boot | **recovery 40 s** from the start request to healthy (drill 1) |
+| Ledger (PostgreSQL on an e2-micro VM) | VM stopped or crashed | systemd restarts the container; the data is on the persistent disk; the password is read from Secret Manager at boot | **recovery 38 to 40 s** from the start request to healthy (drill 1, run twice); while down, requests fail with a 503 after about 5 s |
 | Ledger | disk or database loss | a daily `pg_dump` to a Cloud Storage bucket; the VM can create backup objects but not read or delete them | **restore of 54 settlements, equal to live, in 31 s** into a scratch database (drill 3) |
 | Event delivery to audit-ai | push paused or failing | Pub/Sub keeps events 24 hours; a dead-letter topic after 5 attempts; the audit claim is keyed on the event id, so a redelivery is a no-op | first delivery **10 s** after restore; the backlog drained within the next minute (drill 2) |
 | Assistant state (approvals, claims) | service restart or redeploy | state is in Firestore, not the service | an approval survived a redeploy and posted once (drill 4) |
@@ -37,4 +37,4 @@ No scheduled Firestore export; backups live in the same project as the data they
 
 ## Testing the plan
 
-The four drills are the tests (`docs/DRILLS.md`, `docs/DRILL_RESULTS.md`). Repeat drill 1 after the 5 s database connection timeout to measure its effect, and time a full rebuild in Phase D.
+The four drills are the tests (`docs/DRILLS.md`, `docs/DRILL_RESULTS.md`); drill 1 was repeated after the 5 s database connection timeout (29 November 2026). A full rebuild is timed in Phase D.
