@@ -555,8 +555,8 @@ otel = ["opentelemetry-exporter-otlp (>=1.30)", "opentelemetry-sdk (>=1.30)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-managed-providers.git"
-reference = "v0.2.0"
-resolved_reference = "7a87776cf0d3936962208560de293b7f2bec104e"
+reference = "v0.2.1"
+resolved_reference = "160a30b4ae666048fafd3e092719e02a5ada085e"
 
 [[package]]
 name = "fastapi"
@@ -2100,4 +2100,4 @@ gemini = ["e2a-managed-providers"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "e5cfeb87da1acc4c120abb08afac18b14138417373918fb7f8556d90976a4fdf"
+content-hash = "5813b7cf0272b16f7587dc11a61da1d194ac16544b5fa23927f0614d7fd7f2c5"
