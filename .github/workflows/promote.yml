@@ -77,10 +77,15 @@ jobs:
         env:
           PREV: ${{ steps.prev.outputs.prev }}
           BREAK: ${{ inputs.break }}
+          RECON_URL: ${{ vars.RECONCILIATION_API_URL }}
         run: |
           suffix="c${GITHUB_RUN_ID: -8}"
-          extra=()
-          [ "$BREAK" = true ] && extra=(--update-env-vars "RECONCILIATION_API_URL=https://reconciliation.invalid")
+          # Always set the reconciliation URL explicitly, so a fault left in the service template by an earlier
+          # (failed) break drill can never leak into a normal candidate.
+          [ -n "$RECON_URL" ] || { echo "the RECONCILIATION_API_URL repository variable is empty"; exit 1; }
+          url="$RECON_URL"
+          [ "$BREAK" = true ] && url="https://reconciliation.invalid"
+          extra=(--update-env-vars "RECONCILIATION_API_URL=$url")
           gcloud run services update "$SERVICE" --region "$REGION" --image "$IMAGE" \
             --no-traffic --tag candidate --revision-suffix "$suffix" "${extra[@]}" --quiet
           json="$(gcloud run services describe "$SERVICE" --region "$REGION" --format=json)"
@@ -167,12 +172,26 @@ jobs:
             echo "gate10: ${{ needs.gate10.result }}, promote: ${{ needs.promote.result }}, gate100: ${{ needs.gate100.result }}."
             echo "\`${{ needs.deploy.outputs.prev }}\` serves 100% again."
           } >> "$GITHUB_STEP_SUMMARY"
-      - name: Clean the service template (a broken candidate leaves its fault in it)
-        if: ${{ inputs.break }}
-        env:
-          RECON_URL: ${{ vars.RECONCILIATION_API_URL }}
-        run: |
+
+  restore-template:
+    # After a break drill the service template must hold the real setting again, whatever happened above (a job that
+    # failed early, a rollback that never ran). A no-traffic revision: it changes what the next deploy inherits, not
+    # what is serving.
+    needs: [deploy, shift10, gate10, promote, gate100, rollback]
+    if: ${{ always() && inputs.break && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: read, id-token: write }
+    env:
+      RECON_URL: ${{ vars.RECONCILIATION_API_URL }}
+    steps:
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: |
           [ -n "$RECON_URL" ] || { echo "RECONCILIATION_API_URL variable is empty: restore it by hand"; exit 1; }
           gcloud run services update "$SERVICE" --region "$REGION" --no-traffic \
             --update-env-vars "RECONCILIATION_API_URL=$RECON_URL" --quiet
-          echo "A clean revision (no traffic) now holds the template; the next deploy starts from it." >> "$GITHUB_STEP_SUMMARY"
+          echo "### Template restored: the next deploy starts from the real reconciliation URL (no traffic moved)." >> "$GITHUB_STEP_SUMMARY"
