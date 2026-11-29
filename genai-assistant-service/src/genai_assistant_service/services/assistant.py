@@ -13,6 +13,7 @@ import contextlib
 import json
 import logging
 import os
+import sys
 import threading
 from typing import Any, Dict, Optional
 
@@ -27,8 +28,6 @@ from .state import state_ports
 from .policy import PolicyBook
 from .stores import ApprovalStore
 from .validation import ServiceValidation
-
-_log = logging.getLogger("uvicorn.error")      # has a handler and INFO level on Cloud Run (see correlation.py)
 
 HELP = ("I investigate unmatched bank lines, explain delayed or flagged settlements and propose write-offs or "
         "refunds for a second person to approve, and answer questions about your policies (limits, approvals, disputes). "
@@ -103,11 +102,15 @@ class AssistantService:
         whether the model's help was replaced by the deterministic fallback, how many tokens it used. No question
         text and no user: only counts and labels."""
         try:
-            _log.info(json.dumps({"event": "assistant_answer", "correlation_id": state.get("correlation_id"),
-                                  "tenant": state.get("tenant_id"), "intent": outcome.get("intent"),
-                                  "status": outcome.get("status"), "degraded": bool(outcome.get("degraded")),
-                                  "intent_by": state.get("intent_by", "model"),
-                                  "tokens": int(state.get("cumulative_tokens_used") or 0)}))
+            # A bare JSON line on stdout: Cloud Run parses it into jsonPayload, which the log-based metrics read.
+            # (Through the uvicorn logger the line gets an "INFO:     " prefix and stays plain text.)
+            sys.stdout.write(json.dumps({"event": "assistant_answer", "severity": "INFO",
+                                         "correlation_id": state.get("correlation_id"),
+                                         "tenant": state.get("tenant_id"), "intent": outcome.get("intent"),
+                                         "status": outcome.get("status"), "degraded": bool(outcome.get("degraded")),
+                                         "intent_by": state.get("intent_by", "model"),
+                                         "tokens": int(state.get("cumulative_tokens_used") or 0)}) + "\n")
+            sys.stdout.flush()
         except Exception:                                  # observability must never fail a request
             pass
 

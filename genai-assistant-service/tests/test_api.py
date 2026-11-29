@@ -98,15 +98,16 @@ def test_an_expired_approval_is_410_gone_over_http(assistant, client, landscape)
     assert client.get(f"/api/v1/approvals/{approval}", headers=as_(BO)).json()["status"] == "EXPIRED"
 
 
-def test_every_answer_leaves_one_metric_line_without_the_question(assistant, landscape, caplog):
+def test_every_answer_leaves_one_metric_line_without_the_question(assistant, landscape, capsys):
+    """The line must be a bare JSON object on stdout (what Cloud Run turns into jsonPayload for the log-based metrics),
+    not a logger line with a prefix."""
     import json
-    import logging
     from conftest import ask
-    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
-        ask(assistant, "Why is bank line L-1001 unmatched?")
-    lines = [json.loads(r.getMessage()) for r in caplog.records if '"assistant_answer"' in r.getMessage()]
-    assert len(lines) == 1, lines
-    line = lines[0]
+    ask(assistant, "Why is bank line L-1001 unmatched?")
+    out = [l for l in capsys.readouterr().out.splitlines() if l.startswith("{") and '"assistant_answer"' in l]
+    assert len(out) == 1, out
+    line = json.loads(out[0])                                    # a bare JSON object, parseable as it stands
+    assert line["event"] == "assistant_answer" and line["severity"] == "INFO"
     assert line["status"] == "COMPLETED" and line["intent"] == "INVESTIGATE" and line["tenant"] == "acme"
     assert line["intent_by"] == "rules" and isinstance(line["tokens"], int) and line["degraded"] is False
-    assert "L-1001" not in json.dumps(line) and "ana@acme.example" not in json.dumps(line)
+    assert "L-1001" not in out[0] and "ana@acme.example" not in out[0]

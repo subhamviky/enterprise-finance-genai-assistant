@@ -14,7 +14,7 @@ A) Custom metrics API calls from the service. B) Log-based metrics created by Te
 
 ## Decision
 
-B. The assistant logs `assistant_answer` (status, intent, degraded, intent_by, tokens; no question and no user); `landscape/observability` defines `assistant_answers` and `assistant_tokens`.
+B. The assistant writes `assistant_answer` as a bare JSON object on stdout (a logger line would get a prefix and stay plain text: review 0012) (status, intent, degraded, intent_by, tokens; no question and no user); `landscape/observability` defines `assistant_answers` and `assistant_tokens`.
 
 ## Consequences
 
