@@ -201,13 +201,17 @@ Why Gemma's investigate trials fell back (a re-run of that scenario printing the
 
 **What it does not show.** That the model cannot investigate: the limits are the assistant's, not the model's. Levers, not yet tried: a smaller evidence block for the investigation (fewer settlements or events), or a longer limit for that one step. A longer limit makes a user wait, so it is a product decision. Five trials per scenario bound a rate only loosely. The 31B model (`gemma-4-31b-it`) is still to be run, on its own day, because the two Gemma models share a token limit.
 
+### Gemma 4 31B: not evaluated yet, the model was overloaded (30 November 2026, about 10:40 to 11:30 IST)
+
+`gemma-4-31b-it` was probed three times before any trial (`landscape/probe_model.py`, four small requests each) and answered `503 UNAVAILABLE, high demand` to most of them: `plain` succeeded twice but took 43 s and 38 s (a few seconds is normal), `system` and `json` returned 503, some only after 55 to 58 s. The `thinking` probe returned the expected 400 (the adapter does not send a thinking level to Gemma). The trials were not started: with the model refusing or taking about a minute for a one-line reply, a full run would have measured Google's capacity, not the model, and spent about 100 requests on `fallback` and `error` outcomes. The 26B model, probed the previous night, answered in 6 s. To be retried at another hour, starting the trials only when `plain`, `system` and `json` all answer in a few seconds; if it stays unavailable for a day or two, the comparison stays Gemini 3.5 Flash Lite against Gemma 4 26B and this note stands as the result for the 31B.
+
 ## Open
 
 | Item | Needed to close it |
 |---|---|
 | The golden cases `propose-over-limit-*` cannot show the policy's limit with a live model that declines first | keep as wiring evidence; the limit has its own test; a live-specific variant of the case would drop the policy phrase |
 | Deployed latency percentiles and cold start | the scenario gives one run; p50 and p95 need repeated runs |
-| More trials and more models | Gemma 4 26B repeated on 29 November (above); still to run: Gemma 4 31B (`gemma-4-31b-it`), one model per day, same scenarios and trial count |
+| More trials and more models | Gemma 4 26B repeated on 29 November (above); still to run: Gemma 4 31B (`gemma-4-31b-it`; probed on 30 November, overloaded, see above), same scenarios and trial count; do not run two models at the same time |
 | Several live runs in one day | each process counts its own daily budget; the model's daily limit is per project and day (resets at midnight Pacific time), so plan runs across days and keep a tally |
 | Model availability | the hosted model answered 429 and 503 at times; the answers then degrade to the verified facts and say so |
 
