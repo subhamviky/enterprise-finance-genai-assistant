@@ -12,7 +12,7 @@ How this project is decided, secured, operated and learned from. The design docu
 | Capacity and lifecycle | [Capacity](operations/capacity.md), [teardown and exit plan](operations/teardown-and-exit.md) |
 | Quality | [Test strategy](testing/test-strategy.md), `docs/DRILLS.md`, `docs/EVALUATION_REPORT.md` |
 | Interfaces | [API reference](api/API.md) |
-| Product | [Requirements and user stories](product/requirements-and-user-stories.md), [solution overview](product/solution-overview.md), [onboarding](product/onboarding.md) |
+| Product | [Requirements and user stories](product/requirements-and-user-stories.md), [solution overview](product/solution-overview.md), [onboarding](product/onboarding.md), [platform leverage](product/platform-leverage.md) |
 
 **Platform documents.** Five repositories share one deployment, one set of workflows (`landscape-gcp`, `ops`, `promote`), one observability stack and one teardown, so the platform documents (SLO policy, incident response, release process, disaster recovery, capacity, teardown) live here once (ADR 0023). The other repositories carry the documents that are about their own service and link back.
 

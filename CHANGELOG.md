@@ -4,6 +4,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## [Unreleased] 28 to 29 November 2026 (Phase C and records)
 ### Added
+- `docs/engineering/product/platform-leverage.md` and `landscape/leverage_stats.py`: what the platform's reuse measurably bought (generated versus hand-written files, E2A reuse, cloud-move effort, recovery times, model cost and latency), with the limits stated.
 - Engineering records: architecture decision records, post-incident reviews, threat model, data classification, SLO policy, incident response, release process, disaster recovery, capacity, teardown plan, test strategy, API reference, requirements and user stories, solution overview, onboarding (`docs/engineering/`).
 - Answers from the customer's documents: the `POLICY` intent, tenant-scoped BM25 passages, and a CI check that documents agree with the enforced policy.
 - A JSON log line per answer and two log-based metrics (`assistant_answers`, `assistant_tokens`).
