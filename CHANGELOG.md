@@ -17,6 +17,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 - `promote`: the previous-revision output came from the wrong step.
 - `promote`: the reconciliation URL is set explicitly on every deploy and restored after every break drill (a failed early drill had left the broken value in the service template).
 ### Verified
+- Gemma 4 26B repeated on the pinned fix (29 November 2026): 30 of 35 trials pass, the investigation falls back on its latency limit again, no wrong fact; the documents scenario passes 5 of 5 on an open model.
 - Reconciliation's user-facing latency objective after the fix: 100% of its budget, no alert (29 November 2026).
 - Drill 1 repeated with the 5 s database timeout (29 November 2026): `503` in 5.27 s with the VM stopped instead of a hang; recovery 38 s; the scenario then passed 14 of 14.
 - Promotion in the cloud (29 November 2026): a good candidate through both gates to 100% in 3 min 25 s; a deliberately broken one rolled back 16 s after its gate failed.
