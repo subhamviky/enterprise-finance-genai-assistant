@@ -30,7 +30,7 @@
     "genai-assistant-service/src/genai_assistant_service/agents/proposal_agent.py": "c5502c759b05bbb2ecb5d6a1230e0b3e411160c45110f093e4a634b90406485e",
     "genai-assistant-service/src/genai_assistant_service/agents/proposal_agent_output.py": "06e9233ad21179828048c5d30101d0a29d0775f2bba7a6f83f638c95c0621366",
     "genai-assistant-service/src/genai_assistant_service/config/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "genai-assistant-service/src/genai_assistant_service/generated/nfr.py": "3fc7dd43b5d82a455eaa4cd8acb0eb23df3e036283cf69a9d4b68206b689e3bc",
+    "genai-assistant-service/src/genai_assistant_service/generated/nfr.py": "48b2cb2279ba1f0dde7aa5180047e06852008985af48b4df41254506c7bbbaeb",
     "genai-assistant-service/src/genai_assistant_service/generated/observability.py": "ea59e5615ca0f732eb2876598d14a7b73c617d1bdf6fd3550b418bed57a969eb",
     "genai-assistant-service/src/genai_assistant_service/main.py": "7e2f83b1748e8504264b058a63372a85fa33978f2f10e1706c70a88c09d9b53f",
     "genai-assistant-service/src/genai_assistant_service/models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -49,6 +49,7 @@
     "genai-assistant-service/tests/test_bindings.py": "9e6172ad34a26d308bef20716a9f93f96350a8fc0cebbc888ed9dd4b6cc83103",
     "genai-assistant-service/tests/test_conformance.py": "fdba6c66413ce60f90401347927d855323586132c05cd43375f9e5d1f8d9ab51",
     "genai-assistant-service/tests/test_health.py": "0cd3b5760e684bf5e7edc4b7fec76953cc76755bf8ccf1c31060cf44bdb56a27",
+    "genai-assistant-service/tests/test_nfr_contract.py": "5c7e39302dc76456f20689dab515e66c01dffc7b3c36a7ac79f33e0d2086aa51",
     "genai-assistant-service/tests/test_workflow.py": "8d2985947ceb95ea8d9b801cb0c1218958f99c770d875cd9d6db14d6d76d00ee"
   },
   "generator": "a2c-framework",
