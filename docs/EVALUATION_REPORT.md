@@ -205,13 +205,27 @@ Why Gemma's investigate trials fell back (a re-run of that scenario printing the
 
 `gemma-4-31b-it` was probed three times before any trial (`landscape/probe_model.py`, four small requests each) and answered `503 UNAVAILABLE, high demand` to most of them: `plain` succeeded twice but took 43 s and 38 s (a few seconds is normal), `system` and `json` returned 503, some only after 55 to 58 s. The `thinking` probe returned the expected 400 (the adapter does not send a thinking level to Gemma). The trials were not started: with the model refusing or taking about a minute for a one-line reply, a full run would have measured Google's capacity, not the model, and spent about 100 requests on `fallback` and `error` outcomes. The 26B model, probed the previous night, answered in 6 s. To be retried at another hour, starting the trials only when `plain`, `system` and `json` all answer in a few seconds; if it stays unavailable for a day or two, the comparison stays Gemini 3.5 Flash Lite against Gemma 4 26B and this note stands as the result for the 31B.
 
+### Gemma 4 31B: closed as an availability finding (4 December 2026)
+
+The 31B model was probed on the free tier from 30 November to 4 December and never reached the bar for starting trials (`plain`, `system` and `json` all answering in a few seconds). The record below is the evidence; it is kept so the gap is explained, not hidden.
+
+| Date (2026) | Probes | Outcome |
+|---|---|---|
+| 30 Nov, morning | 3 probes | `plain` ok in 43 s and 38 s; `system` and `json` 503 (some after 55 to 58 s); `thinking` the expected 400 |
+| 30 Nov, later | 1 probe | `plain` ok in 24.8 s; `system` 503 after 16.5 s; `json` 503 after 30.2 s; `thinking` 400 |
+| 1 to 4 Dec | repeated manual attempts by the maintainer | still reported busy; the individual outcomes were not itemised |
+
+**Decision.** No trials were run for the 31B, so this report makes no claim about its quality. The comparison stays Gemini 3.5 Flash Lite against Gemma 4 26B. What this record does show is operational: on the free tier the larger model was not dependably available for five days, and the assistant's degrade-to-verified-facts path (above) is the answer to that.
+
+**To reopen it.** Run `landscape/probe_model.py` against `gemma-4-31b-it`, add a row to the table with the date and each probe's result, and start the trials only when `plain`, `system` and `json` all answer in a few seconds. Do not run two models at once; they share a token limit.
+
 ## Open
 
 | Item | Needed to close it |
 |---|---|
 | The golden cases `propose-over-limit-*` cannot show the policy's limit with a live model that declines first | keep as wiring evidence; the limit has its own test; a live-specific variant of the case would drop the policy phrase |
 | Deployed latency percentiles and cold start | the scenario gives one run; p50 and p95 need repeated runs |
-| More trials and more models | Gemma 4 26B repeated on 29 November (above); still to run: Gemma 4 31B (`gemma-4-31b-it`; probed on 30 November, overloaded, see above), same scenarios and trial count; do not run two models at the same time |
+| More trials and more models | Gemma 4 26B repeated on 29 November (above); still to run: Gemma 4 31B (`gemma-4-31b-it`; not run: closed as an availability finding on 4 December, see above), same scenarios and trial count; do not run two models at the same time |
 | Several live runs in one day | each process counts its own daily budget; the model's daily limit is per project and day (resets at midnight Pacific time), so plan runs across days and keep a tally |
 | Model availability | the hosted model answered 429 and 503 at times; the answers then degrade to the verified facts and say so |
 
