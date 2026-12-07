@@ -1,20 +1,22 @@
 # Platform leverage: what the reuse measurably bought
 
-- **Status:** Draft 2026-11-30, awaiting owner review · **Platform document.** The numbers below are counts from the repositories and from recorded runs; `landscape/leverage_stats.py` recomputes the first three tables. Where a measure cannot be made honestly, the document says so and does not substitute an estimate.
+- **Status:** Draft 2026-11-30, awaiting owner review · **Platform document.** The numbers below are counts from the repositories and from recorded runs; [leverage_stats.py](../../../landscape/leverage_stats.py) recomputes the import, manifest and cloud-binding counts from sibling checkouts. Where a measure cannot be made honestly, the document says so and does not substitute an estimate.
 
-## 1. Repeated controls: written once, used by five services
+Repository count snapshot, 7 December 2026. Checkouts: [assistant](https://github.com/subhamviky/enterprise-finance-genai-assistant/tree/f02a6790cb5da6bce0beedc0cd763a1779a87ef8), [settlement and audit-ai](https://github.com/subhamviky/financial-settlement-platform/tree/ac8c604c50295762bf77019001fe6c46d2630acd), [O2C](https://github.com/subhamviky/order-to-cash-agentic-ai/tree/1b91c77031fea62775552045a6c4ec64d9e5e96f), [reconciliation](https://github.com/subhamviky/payment-reconciliation-engine/tree/6b0792537973575951a5a6ffe068f7fa4a688944) and [E2A](https://github.com/subhamviky/e2a-framework/tree/e64599726188a35efad5af34c46cceb3cbb33987).
 
-E2A (the runtime) is **7,322 lines** of core and **2,130 lines** of cloud adapters (non-blank, non-comment). It is used by every service in the landscape: four Python services through the `e2a` package and settlement through its Java sibling `e2a-java` (17 references to its command, query and saga base classes).
+## 1. Repeated controls: used by five services
+
+E2A (the runtime) is **7,322 lines** of core and **2,130 lines** of cloud adapters (non-blank, non-comment). It is used by every service in the landscape: four Python services through the `e2a` package and settlement through its Java sibling `e2a-java` (command, query and saga base classes).
 
 | Python service | E2A import statements | distinct E2A names used |
 |---|---|---|
-| genai-assistant-service | 18 | 30 |
-| o2c-agent-service | 21 | 37 |
+| genai-assistant-service | 19 | 31 |
+| o2c-agent-service | 22 | 38 |
 | audit-ai-service | 11 | 15 |
-| reconciliation-service | 7 | 11 |
-| **the four together** | 57 | **49** |
+| reconciliation-service | 8 | 12 |
+| **the four together** | 60 | **50** |
 
-Which control each service inherits instead of writing (modules in `src` that use the E2A class, by grep):
+Representative E2A usage from source search (modules referencing each class or function). An import or reference count is an indicator of reuse:
 
 | Control (E2A class) | assistant | o2c | audit-ai | reconciliation |
 |---|---|---|---|---|
@@ -29,21 +31,21 @@ Which control each service inherits instead of writing (modules in `src` that us
 | transactional outbox sweeper (`BrokerOutboxSweeper`) | 0 | 2 | 0 | 0 |
 | release gate (`ProjectReleaseGate`) | 1 | 1 | 2 | 0 |
 
-An exact count of "controls eliminated" would need a counterfactual (the same service written without E2A) that does not exist here. What the table shows is which controls are inherited, and where a service does not use one (reconciliation keeps its own state repository and does not use the release gate in its source).
+An exact count of "controls eliminated" would need a counterfactual (the same service written without E2A) that does not exist here. What the table shows is which controls are inherited, and where a service does not use one (reconciliation keeps its own state repository and has no source reference to the E2A release-gate class).
 
 ## 2. What A2C generated, and what is left of it
 
-The A2C manifest records the SHA-256 of each generated file. Comparing it with the working tree today:
+The A2C manifest records generated artifact hashes. The comparison classifies paths by presence and byte equality. The last two columns count tracked Python and Java source/test files outside the manifest and their nonblank, non-`#` lines. This method does not establish authorship:
 
-| Service | files generated | unchanged | modified | missing (moved or removed) | hand-written code files | their lines |
+| Service | files generated | unchanged | modified | missing (moved or removed) | code files outside manifest | their lines |
 |---|---|---|---|---|---|---|
-| assistant | 50 | 29 | 21 | 0 | 25 | 2,037 |
-| settlement | 25 | 14 | 8 | 3 | 60 | 2,681 |
-| audit-ai | 31 | 13 | 7 | 11 | 30 | 1,364 |
-| reconciliation | 31 | 21 | 8 | 2 | 29 | 2,084 |
-| **total** | **137** | **77 (56%)** | **44 (32%)** | **16 (12%)** | **144** | **8,166** |
+| assistant | 51 | 29 | 22 | 0 | 25 | 2,037 |
+| settlement | 25 | 14 | 8 | 3 | 62 | 2,797 |
+| audit-ai | 31 | 13 | 8 | 12 | 30 | 1,364 |
+| reconciliation | 32 | 22 | 8 | 2 | 29 | 2,084 |
+| **total** | **139** | **78 (56%)** | **45 (32%)** | **16 (12%)** | **146** | **8,282** |
 
-Read this carefully. It is **not** "the share of generated artifacts that passed verification without manual correction". The manifest cannot distinguish a correction from a completion: many generated files are skeletons ("generated by G2C, completed by hand": the agents, the workflow, the policy), and filling them in is the design, not a defect. What the table does say: A2C produced the scaffolding (CI, Dockerfile, infrastructure, base classes, test skeletons) for 137 files, over half remain byte-identical, and the domain logic (8,166 lines across 144 code files) is hand-written on top. O2C was generated before the manifest existed and is not in this table. Since A2C v1.7.0 the manifest can carry that distinction: `aidlc-provenance mark --as completed|corrected --reason ...` records, per changed generated file, which it was, and `aidlc-provenance report` prints the split and "accepted without correction" (unchanged plus completed, over all generated files). The tool is built and tested; **no service has been classified yet**, so the table above is still the only measurement and every one of the 44 modified files is, for now, unclassified. The share of generated files that needed correction becomes a real number once someone classifies them.
+Read this carefully. It is **not** "the share of generated artifacts that passed verification without manual correction". The manifest cannot distinguish a correction from a completion: many generated files are skeletons ("generated by G2C, completed by hand": the agents, the workflow, the policy), and filling them in is the design, not a defect. What the table does say: A2C produced the scaffolding (CI, Dockerfile, infrastructure, base classes, test skeletons) for 139 files and 78 remained byte-identical at the snapshot. O2C was generated before the manifest existed and is not in this table. Since [A2C v1.7.0](https://github.com/subhamviky/a2c-framework/blob/ba8c6285d88563f7c7ee5b0b7b4976b8386df5d1/CHANGELOG.md) the manifest can carry that distinction: `aidlc-provenance mark --as completed|corrected --reason ...` records, per changed generated file, which it was, and `aidlc-provenance report` prints the split and "accepted without correction" (unchanged plus completed, over all generated files). The tool is built and tested; the inspected manifests contain no completion/correction annotations, so the table above is still the only measurement and every one of the 45 modified files is, for now, unclassified. The share of generated files that needed correction becomes a real number once someone classifies them.
 
 ## 3. Moving the same service between clouds
 
@@ -53,14 +55,14 @@ Reconciliation was built for AWS (Lambda, DynamoDB, SQS) and later bound to Goog
 |---|---|---|
 | AWS-specific (`repository.py` for DynamoDB, `lambda_entry.py`) | 186 | 2 |
 | Google Cloud-specific (`repository_firestore.py`, the Pub/Sub router `gcp.py`) | 204 | 2 |
-| **shared by both** | **1,082 (74% of 1,472)** | 23 |
+| **shared by both** | **1,090 (74% of 1,480)** | 23 |
 
-Infrastructure as code: 378 Terraform lines for AWS and 300 for Google Cloud. Adding the second cloud meant writing about 204 lines of Python and 300 of Terraform, with the other 1,082 lines (the matcher, the consumer, the API, the policy) unchanged, and the whole test suite running unchanged on both bindings in CI (moto for AWS, the Firestore emulator for Google Cloud). Moving a deployed system's data between clouds was not attempted.
+Infrastructure as code: 378 Terraform lines for AWS and 300 for Google Cloud. These are footprint counts by path at the audited revisions. They do not measure the lines edited to add Google Cloud or prove that shared files were unchanged during the port. CI runs the regular suite and a Firestore-emulator test job, plus a separate AWS Terraform/Moto smoke job. A deployed-data migration was outside this exercise. [Reconciliation CI](https://github.com/subhamviky/payment-reconciliation-engine/blob/6b0792537973575951a5a6ffe068f7fa4a688944/.github/workflows/reconciliation-ci.yml)
 
 ## 4. Time to scaffold and to a working service
 
-- The AI-DLC scaffold pipeline took **26 to 29 seconds** per successful run (settlement 26 s and 29 s on 11 November; order-to-cash 26 s on 12 November). That is generation time, not effort: the effort is the domain code in section 2.
-- The assistant, scaffolded then implemented with an AI coding assistant, went from its first commit to a passing 14-step scenario on a real cloud on the **same day** (25 November 2026). That is elapsed calendar time with an AI assistant doing most of the typing, not effort, and it is one data point.
+- The original draft quoted scaffold runtimes of 26–29 seconds. The review did not locate source run IDs or timing artifacts, so the figures remain unverified and are excluded from the measured results.
+- The assistant, scaffolded then implemented with an AI coding assistant, went from its first commit to a passing 13-step scenario on a real cloud on the **same day** (25 November 2026). That is elapsed calendar time with an AI assistant doing most of the typing, not effort, and it is one data point. [Initial commit](https://github.com/subhamviky/enterprise-finance-genai-assistant/commit/b458837) · [Cloud evaluation](../../EVALUATION_REPORT.md)
 - Time to implement the same service by hand was never measured, so **no productivity multiple is claimed**.
 
 ## 5. Failure recovery under controlled injection (real cloud)
@@ -73,23 +75,23 @@ Infrastructure as code: 378 Terraform lines for AWS and 300 for Google Cloud. Ad
 | Assistant redeployed while an approval waited | the approval, made 12 minutes later on the new revision, posted once and closed the exception |
 | A deliberately broken release | the canary gate failed at step 5; the previous revision serving again **16 s** after the failed gate |
 
-Each of these is a single run, not a distribution; the failure matrix in CI repeats the logic of several on every commit.
+These are individual observations, with two ledger-outage runs. CI exercises selected failure paths using stand-ins. [Drill results](../../DRILL_RESULTS.md) · [Rollback capture](../../EVIDENCE.md#29-november-2026-a-deliberately-broken-candidate-is-rolled-back-drill-6) · [Failure matrix](../../../genai-assistant-service/tests/test_failure_matrix.py)
 
 ## 6. Cost and latency of agentic execution
 
-On `gemini-3.5-flash-lite` (3 runs, medians; stand-ins for the other systems): a plain request makes **1 model call** with the intent read by rules (2 without), uses **764 to 959 tokens** (23 to 30% fewer than asking the model for the intent), and takes 0.9 to 4.8 s. The whole 14-step scenario on the real cloud takes about **94 to 125 s**, dominated by the two steps that call the model. Reliability of the model itself, on the same seven scenarios with 5 trials each: Gemini 3.5 Flash Lite passed 30 of 30 on six scenarios; Gemma 4 26B passed 30 of 35, falling back (safely, no wrong fact) on the investigation, which exceeded its latency limit of 60 to 71 s. Money cost was not computed.
+On `gemini-3.5-flash-lite` (3 runs, medians; stand-ins for the other systems): a plain request makes **1 model call** with the intent read by rules (2 without), uses **764 to 959 tokens** (23 to 30% fewer than asking the model for the intent), and takes 0.9 to 4.8 s. The initial 13-step cloud run took about **125 s**, including 79 s and 24 s for the two model-heavy steps. The 29 November post-outage run passed the later 14-step scenario in **94 s** ([drill results](../../DRILL_RESULTS.md#drill-1-repeated-with-the-5-second-database-timeout-29-november-2026)). These runs used different scenario revisions. The recorded samples used six scenarios for Gemini 3.5 Flash Lite (30/30 passed) and seven for Gemma 4 26B (30/35 passed, all five investigation trials fell back in 60–71 s, with no wrong facts reported by the scorer). The Gemma 4 31B probes closed as an availability finding on 4 December without starting trial scoring. Monetary cost was not computed. [Evaluation report](../../EVALUATION_REPORT.md) · [Timing capture](../../assets/evidence/measure-2026-11-29-gemini-3.5-flash-lite.txt) · [Gemma trial capture](../../assets/evidence/trials-2026-11-29-gemma-4-26b-a4b-it.txt)
 
 ## 7. Generated NFR contract tests (A2C v1.7.0)
 
-Before v1.7.0 the check on generated code proved a pattern was present, not that it behaved, and the generated `call_with_resilience` retried every action, including ones unsafe to repeat. Now every generated Python service gets a deterministic `tests/test_nfr_contract.py` (11 tests: no retry of non-idempotent work, retry only of retryable errors, bounded retries and budget, backoff, open breaker fails fast, an idempotency claim runs once, replays, is per tenant and is claimable again after a failure), and `call_with_resilience` is safe by default. A smoke test shows the suite fails against the old module. The three Python services generated by A2C that carry the module (assistant, O2C, reconciliation) adopted the new module and suite on 30 November 2026; their full suites passed before merge (187, 93 and 90 tests; the last two with 5 skipped). The audit-ai service was not part of this change. What it covers is the module's own contract, not each service's use of it: health failing closed, graceful drain, concurrent claim races and typed fast failure on a dependency outage are still tested by hand per project.
+Before v1.7.0 the check on generated code proved a pattern was present, not that it behaved, and the generated `call_with_resilience` retried every action, including ones unsafe to repeat. Now every generated Python service gets a deterministic `tests/test_nfr_contract.py` (11 tests: no retry of non-idempotent work, retry only of retryable errors, bounded retries and budget, backoff, declared health path, open breaker fails fast, an idempotency claim runs once, replays, is per tenant and is claimable again after a failure), and `call_with_resilience` is safe by default. A smoke test shows the suite fails against the old module. The three Python services generated by A2C that carry the module (assistant, O2C, reconciliation) adopted the new module and suite on 30 November 2026; their adoption commits have successful PR workflows. [Assistant run](https://github.com/subhamviky/enterprise-finance-genai-assistant/actions/runs/46384001893) · [O2C run](https://github.com/subhamviky/order-to-cash-agentic-ai/actions/runs/46382920877) · [Reconciliation run](https://github.com/subhamviky/payment-reconciliation-engine/actions/runs/46383660349). The audit-ai service was not part of this change. What it covers is the module's own contract, not each service's use of it: health failing closed, graceful drain, concurrent claim races and typed fast failure on a dependency outage are still tested by hand per project.
 
 ## What this does not establish
 
-No counterfactual: nothing here compares the platform with building the same services without it, so there is no speedup, productivity or defect-reduction claim. Effort is not tracked, only artifacts and elapsed time. The sample is four services by one author. The correction-versus-completion split of generated files is now recordable but has not been recorded. The failure results are single runs.
+No counterfactual: nothing here compares the platform with building the same services without it, so there is no speedup, productivity or defect-reduction claim. Effort is not tracked, only artifacts and elapsed time. The sample is four services by one author. The correction-versus-completion split of generated files is now recordable but has not been recorded. The failure results are sparse observations.
 
 ## What would make the claims stronger
 
-1. Classify the 44 modified generated files (completed or corrected, with a reason) and report the share of generated files that needed correction. The tooling exists since v1.7.0.
-2. Extend the generated contract suite beyond the module itself (concurrent idempotent replay through the service, health fails closed, graceful drain, typed fast failure) and report the share of services that pass it untouched (see A2C ADR 0009).
+1. Classify the 45 modified generated files (completed or corrected, with a reason) and report the share of generated files that needed correction. The tooling exists since v1.7.0.
+2. Extend the generated contract suite beyond the module itself (concurrent idempotent replay through the service, health fails closed, graceful drain, typed fast failure) and report the share of services that pass it untouched (see [A2C ADR 0009](https://github.com/subhamviky/a2c-framework/blob/ba8c6285d88563f7c7ee5b0b7b4976b8386df5d1/docs/engineering/adr/0009-nfr-presence-check-is-structural-behaviour.md)).
 3. Time-box the build of one new small service through the pipeline, record the hours, and compare with the effort of the reference service.
 4. Repeat each injection several times and report medians and spread.

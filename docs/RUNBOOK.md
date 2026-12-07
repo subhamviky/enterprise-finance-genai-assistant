@@ -166,7 +166,7 @@ Measured on 25 November 2026 (the first passing cloud run, `docs/EVALUATION_REPO
 
 ## 9. Teardown
 
-The cloud project exists to produce evidence. When that is done (planned for the week of 8 February 2027), take a snapshot of the evidence and destroy the infrastructure from code.
+The owner plans to destroy the Terraform-managed landscape on **1 February 2027**, when the GCP free plan is expected to expire. Complete the evidence snapshot first and follow the [teardown and exit plan](engineering/operations/teardown-and-exit.md).
 
 In reverse order, from each stack directory: `terraform destroy`. Then the foundation (`force_destroy` is on for the state bucket, and the Firestore database is set to be deleted). Delete the repository variables, the Workload Identity provider and the Gemini key's secret. Keep the evidence: the scenario summary, the evaluation report, screenshots. The Gemini API key itself stays valid.
 
