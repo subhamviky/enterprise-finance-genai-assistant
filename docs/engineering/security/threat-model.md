@@ -1,6 +1,7 @@
 # Threat model: the assistant and its landscape
 
-- **Status:** Draft 2026-11-28, awaiting owner review · **Method:** STRIDE per trust boundary, plus the LLM-specific threats (OWASP Top 10 for LLM applications) · **Scope:** `genai-assistant-service` and how it reaches the four systems (settlement, reconciliation, audit-ai, O2C) on Google Cloud. Reference implementation on synthetic data: see [data classification](data-classification.md).
+- **Status:** Author-reviewed reference design · **Owner acceptance:** 7 December 2026 · **Method:** STRIDE per trust boundary, plus the LLM-specific threats (OWASP Top 10 for LLM applications) · **Scope:** `genai-assistant-service` and how it reaches the four systems (settlement, reconciliation, audit-ai, O2C) on Google Cloud. Reference implementation on synthetic data: see [data classification](data-classification.md).
+- **Accepted residual risk:** The deployer has broad permissions. Live multi-tenant ledger isolation and broader indirect-injection resistance remain unverified.
 
 ## 1. What we protect (assets)
 

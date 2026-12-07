@@ -1,6 +1,7 @@
 # Disaster recovery plan
 
-- **Status:** Draft 2026-11-28, awaiting owner review · **Platform document.** Single-region, synthetic-data demonstration. The table distinguishes observed drill timings from proposed recovery objectives.
+- **Status:** Author-reviewed reference design · **Owner acceptance:** 7 December 2026 · **Platform document.** Single-region, synthetic-data demonstration. The table distinguishes observed drill timings from proposed recovery objectives.
+- **Accepted residual risk:** The scratch restore and redeploy drills cover limited failure modes. Live database restore, Firestore recovery and a full rebuild remain unverified. Ledger backups share the project failure domain.
 
 ## What can be lost, and what protects it
 

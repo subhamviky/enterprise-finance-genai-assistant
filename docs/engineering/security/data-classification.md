@@ -1,6 +1,7 @@
 # Data classification and handling
 
-- **Status:** Draft 2026-11-28, awaiting owner review · **Applies to:** the whole landscape (assistant, settlement, audit-ai, reconciliation, O2C).
+- **Status:** Author-reviewed reference design · **Owner acceptance:** 7 December 2026 · **Applies to:** the whole landscape (assistant, settlement, audit-ai, reconciliation, O2C).
+- **Accepted residual risk:** Paused approvals retain query and checkpoint data. Masking is field-specific and provider retention has not been verified.
 
 ## Rule
 
