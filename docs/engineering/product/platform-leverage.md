@@ -1,6 +1,7 @@
 # Platform leverage: what the reuse measurably bought
 
-- **Status:** Draft 2026-11-30, awaiting owner review · **Platform document.** The numbers below are counts from the repositories and from recorded runs; [leverage_stats.py](../../../landscape/leverage_stats.py) recomputes the import, manifest and cloud-binding counts from sibling checkouts. Where a measure cannot be made honestly, the document says so and does not substitute an estimate.
+- **Status:** Author-reviewed reference design · **Owner acceptance:** 7 December 2026 · **Platform document.** The numbers below are counts from the repositories and from recorded runs; [leverage_stats.py](../../../landscape/leverage_stats.py) recomputes the import, manifest and cloud-binding counts from sibling checkouts. Where a measure cannot be made honestly, the document says so and does not substitute an estimate.
+- **Accepted residual risk:** Manifest changes remain unclassified. The samples are small and there is no comparison baseline for productivity or avoided work.
 
 Repository count snapshot, 7 December 2026. Checkouts: [assistant](https://github.com/subhamviky/enterprise-finance-genai-assistant/tree/f02a6790cb5da6bce0beedc0cd763a1779a87ef8), [settlement and audit-ai](https://github.com/subhamviky/financial-settlement-platform/tree/ac8c604c50295762bf77019001fe6c46d2630acd), [O2C](https://github.com/subhamviky/order-to-cash-agentic-ai/tree/1b91c77031fea62775552045a6c4ec64d9e5e96f), [reconciliation](https://github.com/subhamviky/payment-reconciliation-engine/tree/6b0792537973575951a5a6ffe068f7fa4a688944) and [E2A](https://github.com/subhamviky/e2a-framework/tree/e64599726188a35efad5af34c46cceb3cbb33987).
 

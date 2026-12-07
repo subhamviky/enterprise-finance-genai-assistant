@@ -1,6 +1,7 @@
 # Service level objectives and error-budget policy
 
-- **Status:** Draft 2026-11-28, awaiting owner review · **Owner:** repository owner · **Monitoring configuration and tests:** [observability Terraform](../../../landscape/observability/main.tf) and [mock-provider tests](../../../landscape/observability/tests/slos.tftest.hcl) · **Platform document**: applies to all five services.
+- **Status:** Author-reviewed reference design · **Owner acceptance:** 7 December 2026 · **Owner:** repository owner · **Monitoring configuration and tests:** [observability Terraform](../../../landscape/observability/main.tf) and [mock-provider tests](../../../landscape/observability/tests/slos.tftest.hcl) · **Platform document**: applies to all five services.
+- **Accepted residual risk:** Sparse traffic limits reliability estimates. Reconciliation latency depends on request log format, and notification delivery remains unverified.
 
 ## Objectives
 
