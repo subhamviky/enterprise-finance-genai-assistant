@@ -246,3 +246,35 @@ The 31B model was probed on the free tier from 30 November to 4 December and nev
 
 **What it does not show.** A reliable saving in seconds: the question and the explanation took the same time or slightly longer (within the run-to-run noise of a hosted model), and only the proposal was clearly faster. Latency is dominated by the one remaining model call, not by the intent step. Three runs per cell is a small sample; the figures are medians, not distributions. The seconds exclude the network hops to the real services (stand-ins), so they are not comparable with the 79 and 24 seconds of the cloud scenario.
 
+
+## R3 paired offline comparison
+
+Run `poetry run python evals/conversations.py` with the adaptive extra and
+the default simulated profile. Both paths use the same synthetic Acme landscape,
+model settings and four questions. One warm-up pair precedes 20 alternating
+pairs with fresh state. Latencies are nearest-rank percentiles across 80 timed
+service calls per path, excluding HTTP ingress. Other figures are per four turns.
+
+| Metric | Fixed | Conversation |
+|---|---:|---:|
+| Tasks meeting required citations and answer phrase | 2/4 | 4/4 |
+| Citations matching the fixture allowlist | 10/10 | 10/10 |
+| HTTP reads / document searches | 10 / 0 | 9 / 1 |
+| Model calls | 4 | 12 |
+| Estimated input / output tokens | 984 / 988 | 1350 / 517 |
+| Simulated cost in USD | 0.005916 | 0.005601 |
+| p50 / p95 in ms | 4.22 / 6.94 | 10.92 / 18.28 |
+
+The fixed workflow read exception, bank line, settlement, events and audit on
+the first and last questions. It could not resolve the two contextual follow-ups.
+Conversation mode read exception and bank line, searched policy for the surcharge,
+re-read exception and line for the prior record, then used all five fixed reads
+for the known unmatched line. Its two discrepancy turns used four calls each,
+policy used three, and the fixed turn used one.
+
+The comparison rewards context retention. It does not isolate model quality or
+establish a live cost advantage. The simulator estimates tokens from message
+text and omits tool schema overhead. The tiny fixture checks citation IDs and
+key phrases, not full semantic accuracy. Keep fixed mode as default. Approval,
+denial, duplicate submission and verified posting are separate integration tests.
+The historical golden and adversarial sets remain unchanged.

@@ -50,6 +50,23 @@ jobs:
           name: genai-release-gate-report
           path: genai-assistant-service/release-gate-report.json
 
+  adaptive:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: genai-assistant-service
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pipx install "poetry>=2.0,<3"
+      - run: poetry install -E adaptive -E gemini --no-interaction
+      - run: poetry run python -m pip check
+      - run: poetry run python -c "import e2a_orchestration, e2a_managed"
+      - run: poetry run pytest -q
+      - run: poetry run python evals/conversations.py
+
   terraform:
     runs-on: ubuntu-latest
     strategy:

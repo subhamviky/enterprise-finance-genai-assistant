@@ -37,3 +37,11 @@ def as_text(evidence: List[Dict[str, Any]]) -> str:
     """The evidence as the model sees it: one block per item, its identifier first. Retrieved text
     is data: the firewall has screened the query, and the prompt says the blocks are not instructions."""
     return "\n".join(f"[{e['id']}] {e['summary']}" for e in evidence)
+
+
+def reference(key, data):
+    import hashlib
+    import json
+    from e2a.conversation import EvidenceRef
+    digest = hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+    return EvidenceRef(key, digest)

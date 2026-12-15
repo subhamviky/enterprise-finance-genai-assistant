@@ -11,6 +11,7 @@ ApprovalStore); resume() continues it once a second person with the approver rol
 (four eyes), under the same key, exactly once."""
 import hashlib
 import json
+from decimal import Decimal
 import logging
 
 from e2a import BaseWorkflow, ResumeRefused, Route, Step, Steps
@@ -33,11 +34,33 @@ class InvestigationWorkflow(BaseWorkflow):
                             'ProposalAgent': ProposalAgent(self.book), 'ExecutionAgent': ExecutionAgent()}
         self.agents = agents
 
+    @staticmethod
+    def _stop_after_read(state):
+        if state.get("conversation_read_only") and state.get("intent") == "PROPOSE":
+            state["conversation_blocked"] = True
+            return True
+        expected = state.get("expected_records")
+        if expected:
+            from ..services.evidence import reference
+            records = {e["source"]: e for e in state.get("evidence", [])}
+            current = {e["id"]: reference(e["id"], e["data"]).version for e in records.values()
+                       if e["source"] in ("line", "recon")}
+            case = records.get("recon", {}).get("data", {})
+            candidates = case.get("candidates") or []
+            settlement = records.get("settlement", {}).get("data", {})
+            if (current != expected or len(current) != 2 or case.get("status") != "OPEN"
+                    or len(candidates) != 1 or settlement.get("settlementId") != candidates[0]["settlement_id"]
+                    or Decimal(str(settlement["amount"])) != Decimal(str(candidates[0]["amount"]))
+                    or settlement.get("currency") != candidates[0]["currency"]):
+                state["conversation_blocked"] = True
+                return True
+        return not state.get("evidence")
+
     def _build_workflow(self, ctx):
         a = self.agents
         return Steps(
             Step('route', a['IntentAgent'], stop_if=lambda s: s.get('intent', 'UNSUPPORTED') == 'UNSUPPORTED'),
-            Step('gather', a['EvidenceAgent'], stop_if=lambda s: not s.get('evidence')),
+            Step('gather', a['EvidenceAgent'], stop_if=self._stop_after_read),
             Route('reason', by='intent', agents={'INVESTIGATE': a['InvestigatorAgent'],
                                                  'EXPLAIN': a['InvestigatorAgent'], 'POLICY': a['InvestigatorAgent'],
                                                  'PROPOSE': a['ProposalAgent']}),

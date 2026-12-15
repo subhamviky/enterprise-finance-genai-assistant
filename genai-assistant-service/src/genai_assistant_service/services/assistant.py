@@ -80,9 +80,14 @@ class AssistantService:
             idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> Dict[str, Any]:
         return self.ask_traced(text, tenant_id, user_id, role, idempotency_key, correlation_id)[0]
 
-    def ask_traced(self, text, tenant_id, user_id, role, idempotency_key=None, correlation_id=None):
+    def ask_traced(self, text, tenant_id, user_id, role, idempotency_key=None, correlation_id=None,
+                   *, read_only=False, expected_evidence=None):
         """ask(), and the final state (steps, tools called, evaluation) the release gate scores."""
         state = {"tenant_id": tenant_id, "user_id": user_id, "role": role, "query": text}
+        if read_only:
+            state["conversation_read_only"] = True
+        if expected_evidence:
+            state["expected_records"] = {r.source_id: r.version for r in expected_evidence}
         if correlation_id:                       # the caller's id follows the request through every tool call
             state["correlation_id"] = correlation_id
         result = self.validation.validate("IntentAgent", state, self.config)
@@ -92,6 +97,8 @@ class AssistantService:
             raise ValueError("; ".join(result["errors"]))
         with self._admit(tenant_id), self.governance.limiter.slot(), governing(tenant_id):
             state = self.workflow.execute(state, self.config, idempotency_key=idempotency_key)
+        if state.get("conversation_blocked"):
+            return self._answer(state, "UNVERIFIED", "Review fresh evidence before proposing."), state
         outcome = self._outcome(state)
         self._record(state, outcome)
         return outcome, state

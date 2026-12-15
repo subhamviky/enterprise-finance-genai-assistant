@@ -52,6 +52,21 @@ def _propose(messages, ctx) -> str:
 
 def add_rules(llm) -> None:
     """Give the simulated model this service's behaviour."""
+    llm.add_rule("adaptive", system_contains("Collect evidence using only authorized reads"), _adaptive)
     (llm.add_rule('intent', system_contains('You are IntentAgent.'), _intent)
         .add_rule('investigate', system_contains('You are InvestigatorAgent'), _investigate)
         .add_rule('propose', system_contains('You are ProposalAgent.'), _propose))
+
+
+def _adaptive(messages, ctx):
+    used = sum(m.get("role") == "tool" for m in messages)
+    sources = [tool["name"] for tool in ctx.get("tools", [])]
+    out = {"text": "Evidence collected"}
+    if used and "stop" in _user(messages):
+        sources = []
+    if used < len(sources):
+        out = {"text": "", "tool_calls": [{"id": str(used + 1), "name": sources[used],
+                                            "arguments": {"query": "current"}}]}
+    out["usage"] = {"input_tokens": max(1, sum(len(m.get("content") or "") for m in messages) // 4),
+                    "output_tokens": max(1, len(out["text"]) // 4)}
+    return out
