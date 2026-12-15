@@ -330,3 +330,22 @@ Conversation state remains process-local even with the Firestore approval backen
 To roll back, unset `GENAI_ADAPTIVE` and restart. This drops ephemeral context.
 Continue outstanding decisions via existing approval endpoints. Keep approval,
 claim and receipt stores intact. The original `/api/v1/ask` remains available.
+
+## R4 durable conversations
+
+Set `GENAI_CONVERSATION_BACKEND=firestore` alongside `GENAI_STATE_BACKEND=firestore`
+and the existing adaptive opt-in. Use a dedicated `GENAI_CONVERSATION_COLLECTION`
+(default `genai_conversations`) in the configured Firestore database. Configure
+a TTL policy on its `ttl` field for physical cleanup. The application enforces the
+30-minute expiry independently. The runtime uses document reads, creates and
+updates with the existing Firestore client. Memory remains the default and
+switching back preserves the Firestore collection.
+
+A durable turn reserves its UUID before dispatch and appends verified references
+after dispatch. Both operations check the conversation version. An incomplete
+turn blocks later turns in that conversation to avoid repeating dispatch. Retry
+the same UUID and original expected version to observe the owning user's approval
+and receipt when available. An `UNRESOLVED` response means the approval could not
+be confirmed. Check the approval system before continuing in a new conversation.
+Restart recovery never reruns the first request. The original workflow retains
+its business idempotency key and physical ledger confirmation rules.

@@ -1,7 +1,8 @@
-"""Ephemeral owner-only history. Only verified references survive a turn."""
+"""Owner-only history. Only verified references survive a turn."""
+import os
 import re
 import threading
-from uuid import uuid4
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from e2a import Identity
 from e2a.conversation import (ConversationConflict, ConversationMessage, InMemoryConversationStore,
@@ -22,7 +23,24 @@ def reply(status, answer, **extra):
 class Conversations:
     def __init__(self, service):
         self.service = service
-        self.store = InMemoryConversationStore(retention_seconds=1800, redact=lambda _: "")
+        backend = os.getenv("GENAI_CONVERSATION_BACKEND", "memory")
+        self.durable = backend == "firestore"
+        if self.durable:
+            if os.getenv("GENAI_STATE_BACKEND") != "firestore":
+                raise ValueError("Durable conversations require durable approvals and claims")
+            from google.cloud import firestore
+            from e2a_adapters.gcp import FirestoreConversationStore
+            client = firestore.Client(project=os.getenv("GOOGLE_CLOUD_PROJECT"),
+                                      database=os.getenv("FIRESTORE_DATABASE", "(default)"))
+            collection = os.getenv("GENAI_CONVERSATION_COLLECTION", "genai_conversations")
+            if collection == os.getenv("GENAI_FIRESTORE_COLLECTION", "genai"):
+                raise ValueError("Use a dedicated conversation collection")
+            self.store = FirestoreConversationStore(client, collection, retention_seconds=1800,
+                                                    redact=lambda _: "")
+        elif backend == "memory":
+            self.store = InMemoryConversationStore(retention_seconds=1800, redact=lambda _: "")
+        else:
+            raise ValueError("GENAI_CONVERSATION_BACKEND must be memory or firestore")
         self.lock = threading.Lock()
         self.busy = set()
 
@@ -41,6 +59,8 @@ class Conversations:
 
     def turn(self, who, cid, body, correlation):
         identity = self.identity(who)
+        if self.durable:
+            return self.durable_turn(identity, who, cid, body, correlation)
         with self.lock:
             try:
                 history = self.store.load(identity, cid)
@@ -66,7 +86,43 @@ class Conversations:
             with self.lock:
                 self.busy.remove(cid)
 
-    def route(self, identity, who, text, messages, correlation):
+    def durable_turn(self, identity, who, cid, body, correlation):
+        # Admission and completion occupy separate chunks. The public version counts turns.
+        mid = str(body.turn_id)
+        reservation = "pending:" + mid
+        dispatch_id = uuid5(NAMESPACE_URL, f"urn:genai:conversation:{cid}:{mid}").hex
+        try:
+            history = self.store.load(identity, cid)
+            version = history.version // 2
+            if history.version % 2:
+                if history.messages[-1].message_id != reservation or body.expected_version != version:
+                    raise ConversationConflict()
+                # A retry may race the first request. Observe authoritative state only.
+                approval = self.service.approvals.for_conversation_dispatch(
+                    who.tenant_id, who.user_id, dispatch_id)
+                result = dict(status="UNRESOLVED", answer="Check approvals before starting a new conversation.",
+                              citations=[], version=version)
+                if approval:
+                    key = approval["approval_id"]
+                    result.update(status=approval["status"], answer="Approval " + approval["status"],
+                                  approval_id=key, receipt=self.service.approvals.receipt(who.tenant_id, key))
+                return dict(result, conversation_id=cid, turn_id=mid, correlation_id=correlation)
+            if (version != body.expected_version or version >= 64
+                    or any(message.message_id == mid for message in history.messages)):
+                raise ConversationConflict()
+            self.store.compare_and_append(identity, cid, history.version, ConversationMessage(reservation, ""))
+            answer, refs = self.route(identity, who, body.text.strip(), history.messages[1::2],
+                                      correlation, dispatch_id=dispatch_id)
+            workflow = (WorkflowRef(answer["approval_id"], answer["status"])
+                        if answer.get("approval_id") else None)
+            self.store.compare_and_append(identity, cid, history.version + 1,
+                                          ConversationMessage(mid, "", refs, workflow))
+            return dict(answer, conversation_id=cid, turn_id=mid, version=version + 1,
+                        correlation_id=correlation)
+        except PermissionError as exc:
+            raise NotFound("Conversation unavailable. Check approvals before retrying.") from exc
+
+    def route(self, identity, who, text, messages, correlation, *, dispatch_id=None):
         service = self.service
         policy = service.book.for_tenant(who.tenant_id)
         if not text or len(text) > policy.max_query_chars or any(re.search(p, text) for p in policy.injection_patterns):
@@ -95,7 +151,7 @@ class Conversations:
                     or who.role not in policy.entitlements.get("ProposalAgent", [])):
                 return reply("CLARIFY", "Review the record and existing approvals before requesting an adjustment.")
             return service.ask_traced(text + " for bank line " + previous, *args, correlation_id=correlation,
-                                      expected_evidence=prior)[0], ()
+                                      expected_evidence=prior, conversation_dispatch_id=dispatch_id)[0], ()
         if re.search(r"\b(surcharges?|fees?)\b", text, re.I) and not records:
             return investigate(service, identity, who.role, text, None, True, correlation)
         if not records and re.search(r"\b(policy|limits?|procedures?|rules?)\b", text, re.I):

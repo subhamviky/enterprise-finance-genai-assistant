@@ -106,6 +106,15 @@ class ApprovalStore(BaseCheckpointStore):
         rows = [self.get(tenant_id, a) for a in index["ids"]]
         return [a for a in rows if a is not None and (status is None or a["status"] == status)]
 
+    def for_conversation_dispatch(self, tenant_id, requester, dispatch_id):
+        for approval in self.list(tenant_id):
+            if approval["requested_by"] != requester:
+                continue
+            checkpoint = self.load(approval["approval_id"], tenant_id=tenant_id)
+            if checkpoint and checkpoint["state"].get("conversation_dispatch_id") == dispatch_id:
+                return approval
+        return None
+
     def record_receipt(self, tenant_id: str, approval_id: str, receipt: Dict) -> None:
         """The executed adjustment's receipt, kept with its approval (audit metadata)."""
         key = f"receipt:{tenant_id}:{approval_id}"
