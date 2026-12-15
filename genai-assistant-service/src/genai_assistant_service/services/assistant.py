@@ -81,9 +81,11 @@ class AssistantService:
         return self.ask_traced(text, tenant_id, user_id, role, idempotency_key, correlation_id)[0]
 
     def ask_traced(self, text, tenant_id, user_id, role, idempotency_key=None, correlation_id=None,
-                   *, read_only=False, expected_evidence=None):
+                   *, read_only=False, expected_evidence=None, conversation_dispatch_id=None):
         """ask(), and the final state (steps, tools called, evaluation) the release gate scores."""
         state = {"tenant_id": tenant_id, "user_id": user_id, "role": role, "query": text}
+        if conversation_dispatch_id:
+            state["conversation_dispatch_id"] = conversation_dispatch_id
         if read_only:
             state["conversation_read_only"] = True
         if expected_evidence:
