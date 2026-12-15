@@ -289,3 +289,44 @@ A question about rules rather than records ("What is the write-off limit?", "How
 ### Log-based metrics for the model's share of the work (GCP-02 Phase B leftover)
 
 The assistant writes one bare JSON line on stdout per answered request (`event: assistant_answer`: status, intent, degraded, intent_by, tokens; never the question or the user). The same `landscape/observability` stack turns them into two log-based metrics: `assistant_answers` (a counter labelled by status, intent, degraded and intent_by) and `assistant_tokens` (a distribution). The first answers "how often did the deterministic fallback replace the model?" (`degraded=true` over all answers); the second "what does a request cost?". Apply with the command above (the new metrics are created; the SLOs stay), then in Monitoring, Metrics explorer, choose `logging.googleapis.com/user/assistant_answers`, group by `degraded`. Metrics only count lines logged after they exist.
+
+## R3 opt-in conversations
+
+Use a single process and synthetic data for this reference implementation. From
+`genai-assistant-service/`, run `poetry install -E adaptive` with Python 3.12 and
+set `GENAI_ADAPTIVE=true` before application startup. The default model is simulated.
+The optional Gemini package can coexist via `-E gemini`. Live performance is unverified.
+Keep the existing verified ingress configuration. The conversation endpoints reject
+local header-only identity. Use Cloud Run IAM token verification upstream of the
+Google identity adapter. Never expose that adapter behind unauthenticated ingress.
+For a credential-free exercise run `poetry run pytest -q tests/test_conversations.py`.
+
+1. Send `POST /api/v1/conversations` with JSON `{}` and existing authenticated headers.
+   Keep the returned `conversation_id` and `version` (initially 0).
+2. Send `POST /api/v1/conversations/{conversation_id}/turns` with a fresh UUID per
+   user turn and the last returned version.
+
+   ```json
+   {"turn_id":"02463d23-310b-40b6-a36f-397b3cf09675","expected_version":0,"text":"Why is settlement cost higher for bank line L-1001?"}
+   ```
+
+3. Try “Was that a surcharge?”, “Focus on that record” and “Propose an adjustment”.
+   An unresolved or changed record requires a fresh investigation. Only one proposal
+   is tracked per conversation. Review its exact amount and settlement in the
+   existing approvals UI or API. A different authorized approver uses the existing
+   `POST /api/v1/approvals/{approval_id}/approve` or rejection route.
+4. Ask “Status?” and inspect the receipt and physical readback. Approval alone
+   does not establish posting. Treat missing confirmation as unresolved.
+
+Only the creating tenant and subject can use the conversation. Each successful HTTP
+turn advances the version, including clarification and refusal. A stale, concurrent,
+duplicate or 65th turn returns 409. Expiry, restart and inaccessible IDs return 404.
+After a lost response, check existing approvals before starting again. Never retry
+a financial action to reconstruct history. The store retains opaque turn IDs,
+record identifiers with content hashes and workflow references for 30 minutes
+from creation, purged on access. No transcript or credentials are retained.
+Conversation state remains process-local even with the Firestore approval backend.
+
+To roll back, unset `GENAI_ADAPTIVE` and restart. This drops ephemeral context.
+Continue outstanding decisions via existing approval endpoints. Keep approval,
+claim and receipt stores intact. The original `/api/v1/ask` remains available.

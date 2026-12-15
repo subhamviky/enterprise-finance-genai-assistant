@@ -6,6 +6,8 @@ A finance investigator over three systems of record: it answers **why a payment 
 **why a settlement is delayed or flagged** from their data, with citations, separating what a record
 states from what is inferred; it **proposes** a write-off or refund within policy; and it **executes**
 an adjustment only after **a second person approves**, exactly once.
+Optional [R3 conversations](docs/RUNBOOK.md#r3-opt-in-conversations) support bank-line follow-ups. See the [offline comparison](docs/EVALUATION_REPORT.md#r3-paired-offline-comparison) for measured tradeoffs.
+
 
 > **Reference implementation, not a production service.** Synthetic data only (tenant `acme`); it
 > runs on Google Cloud with a Gemini model. See [SECURITY.md](SECURITY.md).

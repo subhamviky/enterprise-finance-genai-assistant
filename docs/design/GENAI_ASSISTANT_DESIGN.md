@@ -383,3 +383,23 @@ Tests; a second run with the state in the Firestore emulator; strict E2A conform
 | G-11 | Per-tenant capacity is per instance and is a cap, not fair queuing | with several instances a tenant can hold more slots in total | a shared limiter if instances scale out |
 | G-12 | Document search is lexical on a handful of passages | a paraphrase with no shared word finds nothing (the answer is then NOT_FOUND, never invented) | a vector store behind `DocumentStore.search` for a large corpus |
 | G-13 | The canary gets the scenario's traffic and almost no real traffic | the gate, not live error rates, catches a bad candidate | a traffic-based soak where there are real users |
+
+## R3 conversation boundary
+
+The optional router maps known record questions to the original workflow in
+read-only mode. For a bank-line discrepancy, the R2 evidence agent can request
+the tenant's exception, then the bound bank line only when one open candidate
+exists. An ambiguous result stops collection. For surcharge questions the
+agent can search the existing customer-scoped document store. Only a closed
+set of signals reaches the planner. The service computes amounts and renders
+citations from the selected records, ignoring model prose. Other order, event,
+audit and settlement reads stay behind the fixed workflow.
+
+A per-conversation reservation precedes tools and a versioned append follows
+the turn. A policy follow-up retains record focus. An unsuccessful lookup clears
+it. Only an explicit adjustment request can hand the previous line and typed
+evidence versions to the existing workflow. Its gather step checks fresh records
+and the candidate settlement before proposal generation. Existing policy,
+checkpoint, fingerprint, four-eyes decision and physical readback remain the
+authority. No material tool or decision endpoint is available to the planner.
+This implementation is process-local and cannot coordinate multiple replicas.

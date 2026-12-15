@@ -2,6 +2,12 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## [Unreleased] R3 adaptive conversations
+
+- Added opt-in owner-scoped conversations and bounded discrepancy and policy reads.
+- Updated package metadata to 0.2.0 and pinned E2A v1.12.0, orchestration v0.1.0 and managed providers v0.2.2.
+- Added a paired offline evaluation and a separate adaptive CI job.
+
 ## [Unreleased] 28 to 29 November 2026 (Phase C and records)
 ### Added
 - Platform-leverage document: section 7 (generated NFR contract tests, A2C v1.7.0) and an updated section 2 (the completed-versus-corrected record is now possible but no file has been classified).
