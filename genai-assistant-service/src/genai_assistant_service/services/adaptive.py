@@ -2,12 +2,14 @@
 import re
 from decimal import Decimal, DecimalException
 
+from e2a import RequestContext, TurnBudget
 from e2a_orchestration.adaptive.agents import AdaptiveEvidenceAgent
 from e2a_orchestration.adaptive.middleware import Prices
 from e2a_orchestration.tools.governed_tools import Read
 
 from . import documents
 from .evidence import reference
+from .exception_capability import exception_read
 from .governance import governing
 
 
@@ -74,17 +76,37 @@ def investigate(service, identity, role, text, line, policy_question, correlatio
             return True
         return {f["source"] for f in facts} == set(bound)
 
+    config = dict(service.config, tools=dict(bound), adaptive_tokens=int(policy.max_token_budget),
+                  adaptive_concurrency=1)
+    reads = {name: Read("Read current record. Use query=current once.", lambda r: r["body"]) for name in bound}
+    ctx = budget = None
+    mode = service.exception_capability
+    if not policy_question and mode != "legacy":
+        name = "get_reconciliation_exception"
+        exception = config["tools"].pop(name)
+
+        async def direct(args, ctx):
+            result = await exception.execute(args.model_dump(), dict(config, retries=0), ctx)
+            if not result["physical_success"]:
+                raise PermissionError("exception evidence unavailable")
+            return {"signal": result["body"]}
+
+        def may_read_exception(who, args):
+            return authorized(who, name, args.model_dump())
+
+        order = ("direct", "specialist") if mode == "direct" else ("specialist", "direct")
+        reads[name] = exception_read(identity, may_read_exception, direct, order=order)
+        ctx = RequestContext.begin(tenant_id=tenant, correlation_id=correlation, config=config)
+        budget = TurnBudget(config, deadline=ctx.deadline)
+
     agent = FinanceEvidence(
-        identity=identity, config=dict(service.config, tools=bound, adaptive_tokens=int(policy.max_token_budget),
-                                      adaptive_concurrency=1),
-        reads={name: Read("Read current record. Use query=current once.", lambda r: r["body"]) for name in bound},
-        authorize=authorized, redact=policy.redact,
-        evaluate=complete,
-        prices=Prices(4), reuse_prepared_answer=True)
+        identity=identity, config=config, reads=reads, authorize=authorized, redact=policy.redact,
+        evaluate=complete, prices=Prices(4), reuse_prepared_answer=True,
+    )
     agent.allowed_tools = set(bound)
     agent.role = role
     with service._admit(tenant), service.governance.limiter.slot(), governing(tenant):
-        result = agent.investigate(text, history=[
+        result = agent.investigate(text, ctx=ctx, budget=budget, history=[
             "Read policy." if policy_question else
             "Read exception first. Only read bank line for compare. Finish on stop."])
     failure = dict(status="UNVERIFIED", answer="Unable to verify the evidence.", citations=[],

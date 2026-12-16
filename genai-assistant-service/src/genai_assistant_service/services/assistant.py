@@ -71,6 +71,9 @@ class AssistantService:
                        "max_token_budget": self.policy.max_token_budget, "timeout": 8.0, "retries": 2,
                        **({"credential_provider": credentials} if credentials is not None else {}),
                        **(config or {})}
+        self.exception_capability = os.getenv("GENAI_EXCEPTION_CAPABILITY", "legacy").lower()
+        if self.exception_capability not in {"legacy", "direct", "specialist"}:
+            raise ValueError("GENAI_EXCEPTION_CAPABILITY must be legacy, direct or specialist")
         self.workflow = InvestigationWorkflow(policy=self.book)
         self._tenant_inflight: Dict[str, int] = {}
         self._tenant_lock = threading.Lock()

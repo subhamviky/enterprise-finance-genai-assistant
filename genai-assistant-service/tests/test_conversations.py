@@ -34,13 +34,18 @@ def conversation(monkeypatch, client, assistant):
     return api, send
 
 
-def test_journey(conversation, landscape, assistant):
+@pytest.mark.parametrize("mode", ["legacy", "direct", "specialist"])
+def test_journey(conversation, landscape, assistant, mode):
+    assistant.exception_capability = mode
     api, send = conversation
     first = send(COST, 0)
     assert first["citations"] == ["recon:L-1001", "line:L-1001"]
     assert "12.50 EUR" in first["answer"]
     assert len(landscape.calls) == 2
     assert assistant.llm.usage_summary()["calls"] == 3
+    if mode == "specialist":
+        assert first["usage"]["reserved"]["delegation_calls"] == 1
+        assert first["usage"]["reserved"]["tool_calls"] == 2
     fee = send("Was that a surcharge?", 1)
     assert fee["citations"] == ["doc:shared/payment-matching#short-payments"]
     assert "cannot confirm" in fee["answer"]
@@ -57,6 +62,27 @@ def test_journey(conversation, landscape, assistant):
     assert status["status"] == "APPROVED" and status["receipt"]["read_back"]
     assert len(landscape.posted()) == 1
 
+
+
+def test_specialist_preserves_unknown_adjustment_without_reposting(conversation, landscape, assistant):
+    from genai_assistant_service.standins.landscape import S_SHORT
+
+    api, send = conversation
+    assistant.exception_capability = "specialist"
+    assert send(COST, 0)["status"] == "COMPLETED"
+    proposal = send("Propose an adjustment", 1)
+    assert proposal["status"] == "AWAITING_APPROVAL"
+    path = "/api/v1/settlements/" + S_SHORT + "/adjustments"
+    landscape.faults["settlement:" + path] = "timeout"
+    url = "/api/v1/approvals/" + proposal["approval_id"] + "/approve"
+    first = api.post(url, headers=as_(BO))
+    assert first.json()["status"] != "COMPLETED"
+    attempts = sum(call["path"] == path and call["method"] == "POST" for call in landscape.calls)
+    assert attempts >= 1
+    landscape.faults.clear()
+    api.post(url, headers=as_(BO))
+    assert sum(call["path"] == path and call["method"] == "POST" for call in landscape.calls) == attempts
+    assert landscape.posted() == []
 
 def test_owner_version_and_ambiguity(conversation, landscape):
     _, send = conversation
@@ -79,7 +105,9 @@ def test_stale(conversation, landscape, assistant):
     assert not assistant.approvals.list("acme")
 
 
-def test_injection_and_outage(conversation, landscape):
+@pytest.mark.parametrize("mode", ["legacy", "specialist"])
+def test_injection_and_outage(conversation, landscape, assistant, mode):
+    assistant.exception_capability = mode
     _, send = conversation
     answer = send(COST.replace("1001", "1004"), 0)
     assert "ignore" not in answer["answer"].lower()
@@ -164,6 +192,7 @@ def test_injected_document(conversation, monkeypatch):
 @pytest.mark.skipif(not os.getenv("FIRESTORE_EMULATOR_HOST"), reason="Firestore emulator required")
 def test_durable_restart_after_proposal_commit(monkeypatch, client, make_assistant, landscape):
     pytest.importorskip("e2a_orchestration")
+    monkeypatch.setenv("GENAI_EXCEPTION_CAPABILITY", "specialist")
     monkeypatch.setenv("GENAI_ADAPTIVE", "true")
     monkeypatch.setenv("GENAI_STATE_BACKEND", "firestore")
     monkeypatch.setenv("GOOGLE_CLOUD_PROJECT", "demo-genai")
