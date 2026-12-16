@@ -34,15 +34,17 @@ def conversation(monkeypatch, client, assistant):
     return api, send
 
 
-def test_journey(conversation, landscape):
+def test_journey(conversation, landscape, assistant):
     api, send = conversation
     first = send(COST, 0)
     assert first["citations"] == ["recon:L-1001", "line:L-1001"]
     assert "12.50 EUR" in first["answer"]
     assert len(landscape.calls) == 2
+    assert assistant.llm.usage_summary()["calls"] == 3
     fee = send("Was that a surcharge?", 1)
     assert fee["citations"] == ["doc:shared/payment-matching#short-payments"]
     assert "cannot confirm" in fee["answer"]
+    assert assistant.llm.usage_summary()["calls"] == 5
     assert send("Focus on that record", 2)["citations"] == first["citations"]
     pending = send("Propose an adjustment", 3)
     assert pending["status"] == "AWAITING_APPROVAL" and not landscape.posted()

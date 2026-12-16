@@ -80,7 +80,7 @@ def investigate(service, identity, role, text, line, policy_question, correlatio
         reads={name: Read("Read current record. Use query=current once.", lambda r: r["body"]) for name in bound},
         authorize=authorized, redact=policy.redact,
         evaluate=complete,
-        prices=Prices(4))
+        prices=Prices(4), reuse_prepared_answer=True)
     agent.allowed_tools = set(bound)
     agent.role = role
     with service._admit(tenant), service.governance.limiter.slot(), governing(tenant):
