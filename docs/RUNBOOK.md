@@ -349,3 +349,26 @@ and receipt when available. An `UNRESOLVED` response means the approval could no
 be confirmed. Check the approval system before continuing in a new conversation.
 Restart recovery never reruns the first request. The original workflow retains
 its business idempotency key and physical ledger confirmation rules.
+
+## C5 logical reconciliation capability
+
+With adaptive conversation already enabled, set `GENAI_EXCEPTION_CAPABILITY`
+to `direct` or `specialist` at startup to use the logical reconciliation
+exception read. The default `legacy` keeps the previously verified adaptive
+read binding. Use E2A v1.15.0, orchestration v0.3.0 and managed providers v0.2.5
+as a compatible set. Managed providers remain optional.
+
+The model can request the current exception only. Trusted conversation logic
+selects the authorized line and the application builds the ordered bindings.
+Both direct and specialist selections use the existing tenant-bound
+reconciliation service. The specialist deterministically calls the scoped
+exception source and shares the adaptive budget. The evidence returned to the
+model contains a closed signal and logical provenance. The service computes
+amounts and citations from the verified records. Production dispatch uses a
+single attempt because the two bindings share a source. Tests use an offline
+MCP stand-in to verify parity and explicitly bounded alternate dispatch.
+
+A denied or failed source leaves the answer unverified. Approvals, material
+writes, unknown-effect reconciliation and Firestore state use their existing
+paths. To roll back, set `GENAI_EXCEPTION_CAPABILITY=legacy` and restart with
+the same state bindings. Preserve recorded evidence, approvals and receipts.

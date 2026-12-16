@@ -65,7 +65,10 @@ jobs:
       - run: poetry run python -m pip check
       - run: poetry run python -c "import e2a_orchestration, e2a_managed"
       - run: poetry run pytest -q
-      - run: poetry run python evals/conversations.py
+      - name: Compare fixed and conversational evidence paths
+        run: |
+          poetry run python evals/conversations.py
+          GENAI_EXCEPTION_CAPABILITY=specialist poetry run python evals/conversations.py
       - name: Start the Firestore emulator
         run: |
           docker run -d --name firestore -p 8085:8085 gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators \

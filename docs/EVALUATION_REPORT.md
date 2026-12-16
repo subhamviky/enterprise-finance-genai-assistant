@@ -295,3 +295,34 @@ The comparison below uses the same four synthetic questions in `evals/conversati
 | Simulated cost in USD | 0.005601 | 0.004890 |
 
 The three adaptive turns each used one fewer model request. The fourth turn used the existing fixed route. Token and cost figures are simulator estimates. Live latency, cost and answer quality remain unverified.
+
+
+## C5 logical exception reference
+
+Run the existing four-question simulated conversation evaluation with each
+trusted startup setting. Both logical modes use the same authoritative
+reconciliation source, record-level policy and deterministic calculation.
+The specialist adds a delegation reservation and uses zero specialist model
+calls. Separate offline MCP fixture tests verify priority, fallback, denial and
+bounded alternate selection.
+
+```sh
+for mode in legacy direct specialist; do
+  GENAI_EXCEPTION_CAPABILITY="$mode" poetry run python evals/conversations.py
+done
+```
+
+Each mode uses one warm-up and 20 alternating pairs. Figures are for the
+conversation arm. All modes performed the same nine HTTP reads and one
+document search across the four questions.
+
+| Exception mode | Accepted tasks | Valid citations | Model calls | Estimated input / output tokens | Simulated USD | p50 / p95 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| legacy | 4/4 | 10/10 | 9 | 1125 / 505 | 0.004890 | 8.47 / 12.82 |
+| direct | 4/4 | 10/10 | 9 | 1203 / 505 | 0.005124 | 10.05 / 17.21 |
+| specialist | 4/4 | 10/10 | 9 | 1203 / 505 | 0.005124 | 9.77 / 13.83 |
+
+Typed tool evidence carries logical provenance, which increases the simulated
+input count. Local timing includes process scheduling and uses stand-in I/O.
+These figures measure the reference fixture and do not establish live cost or
+production latency.
