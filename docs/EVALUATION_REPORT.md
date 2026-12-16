@@ -278,3 +278,20 @@ text and omits tool schema overhead. The tiny fixture checks citation IDs and
 key phrases, not full semantic accuracy. Keep fixed mode as default. Approval,
 denial, duplicate submission and verified posting are separate integration tests.
 The historical golden and adversarial sets remain unchanged.
+
+## Prepared-answer reuse in finance conversations
+
+The optional adaptive path evaluates the prepared answer through the E2A agent lifecycle. The finance service builds the response and citations from the authorized records after its evidence completeness check passes. Use the released E2A v1.14.0, orchestration v0.2.0 and optional managed providers v0.2.4 together.
+
+The comparison below uses the same four synthetic questions in `evals/conversations.py` with fresh state on both paths. For the baseline, run `run(True)` with `reuse_prepared_answer=False` on `FinanceEvidence`. Restore the application setting and repeat on the same dependency set.
+
+| Metric per four turns | Separate synthesis | Prepared answer |
+|---|---:|---:|
+| Tasks meeting citation and answer criteria | 4/4 | 4/4 |
+| Citations matching the fixture allowlist | 10/10 | 10/10 |
+| HTTP reads / document searches | 9 / 1 | 9 / 1 |
+| Model calls | 12 | 9 |
+| Estimated input / output tokens | 1,350 / 517 | 1,125 / 505 |
+| Simulated cost in USD | 0.005601 | 0.004890 |
+
+The three adaptive turns each used one fewer model request. The fourth turn used the existing fixed route. Token and cost figures are simulator estimates. Live latency, cost and answer quality remain unverified.
