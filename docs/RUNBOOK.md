@@ -94,7 +94,7 @@ for pair in \
 done
 ```
 
-The paths assume the four repositories are cloned side by side and you are in `landscape/foundation`; adjust `../../../` otherwise. Docker Hub and the base images are reached from Cloud Shell; the Java builds fetch E2A from its tag (needs the tags `v1.11.0` of E2A and `v0.2.0` of e2a-managed-providers to exist).
+The paths assume the four repositories are cloned side by side and you are in `landscape/foundation`; adjust `../../../` otherwise. Docker Hub and the base images are reached from Cloud Shell. For a current build, use the versions declared in each service manifest: Python core and adapter source from E2A `v1.18.0`, optional managed providers `v0.2.7`, and (for the finance assistant's optional adaptive extra) orchestration `v0.4.1`. The Java settlement build still uses Java E2A `1.11.0`. The original cutover used earlier pinned versions; preserve its recorded evidence and use the [current compatibility guide](https://github.com/subhamviky/e2a-framework/blob/main/docs/adaptive-compatibility.md) for new builds.
 
 ## 6. The services, in this order
 
