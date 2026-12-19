@@ -355,7 +355,7 @@ its business idempotency key and physical ledger confirmation rules.
 With adaptive conversation already enabled, set `GENAI_EXCEPTION_CAPABILITY`
 to `direct` or `specialist` at startup to use the logical reconciliation
 exception read. The default `legacy` keeps the previously verified adaptive
-read binding. Use E2A v1.15.0, orchestration v0.3.0 and managed providers v0.2.5
+read binding. Use E2A v1.18.0, orchestration v0.4.1 and managed providers v0.2.7
 as a compatible set. Managed providers remain optional.
 
 The model can request the current exception only. Trusted conversation logic

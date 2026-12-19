@@ -17,7 +17,7 @@
 
 ## Current implementation and release context
 
-The service pins E2A and adapter source v1.15.0. Its optional adaptive path pins orchestration v0.3.0 and its optional Gemini provider pins v0.2.5. The adaptive path gathers read-only evidence. The deterministic workflow owns proposed adjustments, authorization, action-bound approval and revalidation before posting. After an uncertain posting result, use the original operation key to reconcile the ledger outcome. Approval and posting completion are separate states. The [service manifest](../../genai-assistant-service/pyproject.toml) and [solution overview](../engineering/product/solution-overview.md) describe dependency and evidence boundaries. Existing deployed or recorded evidence applies to its original revision.
+The service pins E2A and adapter source v1.18.0. Its optional adaptive path pins orchestration v0.4.1 and its optional Gemini provider pins v0.2.7. The adaptive path gathers read-only evidence. The deterministic workflow owns proposed adjustments, authorization, action-bound approval and revalidation before posting. After an uncertain posting result, use the original operation key to reconcile the ledger outcome. Approval and posting completion are separate states. The [service manifest](../../genai-assistant-service/pyproject.toml) and [solution overview](../engineering/product/solution-overview.md) describe dependency and evidence boundaries. Existing deployed or recorded evidence applies to its original revision.
 
 ## 1. Introduction
 

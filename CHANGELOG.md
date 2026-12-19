@@ -2,6 +2,10 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 19 December 2026
+### Changed
+- Pin E2A and adapters to v1.18.0, optional orchestration to v0.4.1, and optional managed providers to v0.2.7. The composition root stays `bindings_from_profile`; it does not switch to `build_profile_llm`.
+
 ## [Unreleased] R3 adaptive conversations
 
 - Added opt-in owner-scoped conversations and bounded discrepancy and policy reads.
