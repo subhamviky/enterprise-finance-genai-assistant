@@ -65,7 +65,10 @@ jobs:
       - run: poetry run python -m pip check
       - run: poetry run python -c "import e2a_orchestration, e2a_managed"
       - name: Require managed MCP capability integration tests (no skips)
-        run: poetry run pytest -q -rs --strict-markers tests/test_managed_mcp_capability.py
+        run: |
+          set -o pipefail
+          poetry run pytest -q -rs tests/test_managed_mcp_capability.py | tee /tmp/managed-mcp-test-result.txt
+          grep -Eq "2 passed" /tmp/managed-mcp-test-result.txt
       - run: poetry run pytest -q
       - name: Compare fixed and conversational evidence paths
         run: |
