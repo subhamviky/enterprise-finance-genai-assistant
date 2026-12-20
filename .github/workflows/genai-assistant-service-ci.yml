@@ -64,6 +64,8 @@ jobs:
       - run: poetry install -E adaptive -E gemini --no-interaction
       - run: poetry run python -m pip check
       - run: poetry run python -c "import e2a_orchestration, e2a_managed"
+      - name: Require managed MCP capability integration tests (no skips)
+        run: poetry run pytest -q -rs --strict-markers tests/test_managed_mcp_capability.py
       - run: poetry run pytest -q
       - name: Compare fixed and conversational evidence paths
         run: |
