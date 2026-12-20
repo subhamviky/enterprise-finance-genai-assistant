@@ -1,5 +1,7 @@
 # Enterprise Finance GenAI Assistant
 
+**Related concrete-agent design (separate reference implementation):** [Business case, agent/MCP/direct-tool routing, HLD/LLD, security and tests](https://github.com/subhamviky/e2a-managed-providers/blob/main/docs/design/CONCRETE_AGENTS_DESIGN.md). This design explains reusable patterns; it does **not** imply that all concrete-agent examples are integrated into or deployed with this assistant.
+
 ![Enterprise Finance GenAI Assistant](docs/assets/finance-genai-banner.png)
 
 A finance investigator over three systems of record: it answers **why a payment is unmatched** or
