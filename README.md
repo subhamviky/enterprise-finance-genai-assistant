@@ -57,6 +57,11 @@ gate, Terraform, CI); the untouched scaffold is on the branch `aidlc/genai-assis
 completes it by hand: the tools, the agents' prompts, checks and fallbacks, the approval workflow, the
 stand-ins and the evaluation cases.
 
+**What generating it fed back:** two bugs in A2C's generated CI, found here: the release-gate step was
+invalid YAML, so GitHub ran none of the workflow (fixed in v1.6.1), and the image scanner was pinned to a
+tag that does not exist (fixed in v1.6.2). See [the services the AI-DLC pipeline scaffolded and what each
+changed](https://github.com/subhamviky/a2c-framework#used-to-build-the-finance-portfolio-and-what-each-build-changed).
+
 ## Run and test
 
 ```bash
