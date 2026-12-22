@@ -29,3 +29,4 @@ Template: [`0000-template.md`](0000-template.md).
 | [0021](0021-5-second-database-connection-timeout.md) | A 5-second database connection timeout in settlement-service | Accepted |
 | [0022](0022-log-based-metrics-from-one-json-line-per.md) | Log-based metrics from one JSON line per answer | Accepted |
 | [0023](0023-platform-wide-engineering-records-live.md) | Platform-wide engineering records live in the assistant repository | Accepted |
+| [0024](0024-every-pull-request-runs-the-aidlc-verify-gate.md) | Every pull request runs the `aidlc-verify` gate; coding agents get standing context | Proposed |
