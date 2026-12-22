@@ -24,7 +24,7 @@ Optional [R3 conversations](docs/RUNBOOK.md#r3-opt-in-conversations) support ban
 A recorded walkthrough of this assistant is the [Finance GenAI Assistant — Interactive Replay](https://enterprise-agentic-showcase-cvbpnzmp8t3d5r8s8eoz7j.streamlit.app/finance-assistant?tab=adaptive) in the Enterprise Agentic Showcase. It replays a captured run; it does not call a live model.
 
 It is the fourth application of a landscape built on the [E2A](https://github.com/subhamviky/e2a-framework)
-contracts (hub design note GCP-01) and depends on the other three:
+contracts (hub design note GCP-01; the challenges they handle: [E2A](https://github.com/subhamviky/e2a-framework#challenges-handled-at-a-glance), [A2C](https://github.com/subhamviky/a2c-framework#challenges-handled-at-a-glance)) and depends on the other three:
 
 | System | Repository | What the assistant reads or writes |
 |---|---|---|
