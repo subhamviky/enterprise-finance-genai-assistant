@@ -1,12 +1,15 @@
 {
   "files": {
-    ".github/workflows/genai-assistant-service-a2c-ci.yml": "1abd38713917612f0481ceeda59b0a8a6c3b0e03137e91a5170446763c2a297d",
-    ".github/workflows/genai-assistant-service-ci.yml": "60fb624ee9d2971492a1fdb661f37dd94e987fb0f4bb7ff3c6ae68a22c862d3c",
+    ".github/instructions/genai-assistant-service.instructions.md": "c841a752043ffb0ddb7bc58fda86ed69bfc8d6db39d74adebdcb0d9c55e690e9",
+    ".github/workflows/genai-assistant-service-a2c-ci.yml": "919ba1df1d53c26e0f8eb67b4aaf30f850bf9cbef1783d72b493ff763aeebc2f",
+    ".github/workflows/genai-assistant-service-ci.yml": "a41784784f88eedf3ca16c5af7f28ab559d4983ecabd5e8c031ead93cb3a571b",
     "genai-assistant-service/.devcontainer/devcontainer.json": "436e891f984f45dfb02e865c24a9c058ed79646293ee7801c83373f3c30f1e07",
     "genai-assistant-service/.dockerignore": "68037e5d506c8e78f3e283483bf9f8129ad72e8a6b791fa6b43a5062941fa7e0",
     "genai-assistant-service/.env.example": "9174b5f6928641f46b9b97dd176e2fbafc5a020a320975a85e03f7d9fdc4ffd4",
     "genai-assistant-service/.gitattributes": "05ef65504fbba693a90ab3798e7a6ac91fbde811ef18d6bba09ee62db7d60c59",
     "genai-assistant-service/.gitignore": "f0800dcf1de617ff2881419f8f054dc42ab49d3ab038f67f645d99baf642b018",
+    "genai-assistant-service/AGENTS.md": "1f29230fa9c0b2978e6f3b45daea9822826647dedc934b8fba3554704084086b",
+    "genai-assistant-service/CLAUDE.md": "d5308db201f07f336695c60dedd6d088e90a6f2a1ef586592a96c3c49dcb6b64",
     "genai-assistant-service/Dockerfile": "9509acaeaaaedc38a1d968ae4c66eefb7e3c7eccebb0a165fde8f2fb948e5080",
     "genai-assistant-service/LICENSE": "b58badfa024bf88d2cce2ac5102c26b7d14c513d16a70dbab631ebcd46474c2c",
     "genai-assistant-service/Makefile": "b13240d062970ef8f4dc7d0168e060fa8d3738c5b24b05d105e1e289a26296ce",
@@ -17,7 +20,6 @@
     "genai-assistant-service/evals/redteam.json": "771a2248ab7dbd86c036f5d601d2fa6c229ce4c070773e2ec9ad844cd1f536c5",
     "genai-assistant-service/infra/main.tf": "a46af7f5e67b354ac6a496be12ee821fe5998f0b8eb6e9d89863952a0d2ad86b",
     "genai-assistant-service/infra/tests/gcp.tftest.hcl": "1020619845a3c9c4948826a0d45824a269a18ac1277a34573d61cd07deb17dac",
-    "genai-assistant-service/poetry.lock": "14e7bbabc4bd66b6a360d5953275cb56d6f046eacda8be763373797683722e39",
     "genai-assistant-service/pyproject.toml": "13b6ac87a6dba80ad71b2df22f75f4baa4c7f2129f335ff52bff7e77ded9ffa5",
     "genai-assistant-service/src/genai_assistant_service/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "genai-assistant-service/src/genai_assistant_service/agents/__init__.py": "a26fac8729dcadd29995ad56ff4b894bdb96d5796a31d0b61a5db92b8aee0cef",
@@ -53,6 +55,20 @@
     "genai-assistant-service/tests/test_workflow.py": "8d2985947ceb95ea8d9b801cb0c1218958f99c770d875cd9d6db14d6d76d00ee"
   },
   "generator": "a2c-framework",
+  "origins": {
+    ".github/instructions/genai-assistant-service.instructions.md": {
+      "change_id": "chg-0f5cacdb",
+      "origin": "generated"
+    },
+    "genai-assistant-service/AGENTS.md": {
+      "change_id": "chg-0f5cacdb",
+      "origin": "generated"
+    },
+    "genai-assistant-service/CLAUDE.md": {
+      "change_id": "chg-0f5cacdb",
+      "origin": "generated"
+    }
+  },
   "request": {
     "a2c_sdlc": {
       "enabled": true,
@@ -250,5 +266,5 @@
     },
     "tenant_id": "acme"
   },
-  "version": "1.5.0"
+  "version": "1.9.1"
 }
