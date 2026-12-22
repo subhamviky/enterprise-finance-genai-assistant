@@ -382,7 +382,7 @@ AI-DLC generated the scaffold of `genai-assistant-service`; the domain logic was
 
 The upgrade (A2C 1.5.0 to 1.9.1) added only the standing context: no file replaced, and the patches for files the project changed were not applied. It ran from the original `aidlc/request.json`; run from the manifest's copy of the request, it would have reordered the fields of two generated output models, because the manifest stores the request with sorted keys (reported to A2C).
 
-The same gate was trialled on the payment reconciliation engine on 21 December 2026 (synthetic data, CI): one pull request held for the label, one passed and one failed because it added a dependency. That proves the gate's rules, not the quality of any coding agent's changes. The A2C version that provides the gate is merged but not yet released, so the workflow is pinned to a commit. See [ADR 0024](../engineering/adr/0024-every-pull-request-runs-the-aidlc-verify-gate.md).
+The same gate was trialled on the payment reconciliation engine on 21 December 2026 (synthetic data, CI): one pull request held for the label, one passed and one failed because it added a dependency. That proves the gate's rules, not the quality of any coding agent's changes. A2C v1.10.0 provides the gate, and the workflow is pinned to that release. See [ADR 0024](../engineering/adr/0024-every-pull-request-runs-the-aidlc-verify-gate.md).
 
 ## 14. Gaps and Deviations
 

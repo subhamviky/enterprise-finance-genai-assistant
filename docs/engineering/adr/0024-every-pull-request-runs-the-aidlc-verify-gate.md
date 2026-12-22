@@ -1,6 +1,6 @@
 # ADR 0024: Every pull request runs the `aidlc-verify` gate; coding agents get standing context
 
-- **Status:** Proposed (in review; the A2C version it needs is merged but not yet released)
+- **Status:** Accepted (22 December 2026; A2C v1.10.0)
 - **Date:** 2026-12-22
 - **Deciders:** repository owner
 
@@ -20,4 +20,4 @@ C, as in the payment reconciliation engine. `.github/workflows/aidlc-verify.yml`
 
 - The gate and `genai-assistant-service-ci` are both required; neither replaces the other.
 - Standing context is guidance; the gate is what enforces.
-- The workflow is pinned to an A2C commit until A2C releases the gate; then re-pin to the tag.
+- The workflow is pinned to the A2C release tag (v1.10.0); a later A2C release is adopted by moving the pin in a pull request.
