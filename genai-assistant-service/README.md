@@ -33,6 +33,13 @@ make run
 make test
 ```
 
+## The API contract
+
+- `api/openapi.json` is the service's OpenAPI document, as the app produces it. `api/openapi.adaptive.json` is the same with `GENAI_ADAPTIVE=true`, which adds the conversation API (it needs `poetry install -E adaptive`).
+- To regenerate both, run `python scripts/export_openapi.py`; to check them, add `--check`.
+- `api/examples.json` holds synthetic example requests.
+- `tests/test_api_contract.py` keeps them honest: each document must equal the app's, and each example must be accepted by its route's parameters and body model.
+
 ## Project Structure
 
 ```

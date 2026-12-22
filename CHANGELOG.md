@@ -2,6 +2,14 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 22 December 2026
+### Added
+- **The published API contract (`genai-assistant-service/api/`):**
+  - `openapi.json` is the app's own OpenAPI document. `openapi.adaptive.json` is the same with `GENAI_ADAPTIVE=true`, which adds the conversation API. `scripts/export_openapi.py` writes both.
+  - `examples.json` holds eight synthetic requests: an investigator's question, a proposed write-off, approvals, and a conversation's start and turn.
+  - `tests/test_api_contract.py` fails while a committed document differs from the app's. It also checks that the routes it finds are the documented operations, and that every example's parameters are documented and its body is accepted by the route's own model, without running a handler. The adaptive document's checks need the adaptive extra, so CI's adaptive job runs them.
+  - The showcase's API request builder reads these files at a pinned commit.
+
 ## 19 December 2026
 ### Changed
 - Pin E2A and adapters to v1.18.0, optional orchestration to v0.4.1, and optional managed providers to v0.2.7. The composition root stays `bindings_from_profile`; it does not switch to `build_profile_llm`.
