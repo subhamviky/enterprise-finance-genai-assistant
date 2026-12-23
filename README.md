@@ -2,7 +2,7 @@
 
 **Related concrete-agent design (separate reference implementation):** [Business case, agent/MCP/direct-tool routing, HLD/LLD, security and tests](https://github.com/subhamviky/e2a-managed-providers/blob/main/docs/design/CONCRETE_AGENTS_DESIGN.md). This design explains reusable patterns; it does **not** imply that all concrete-agent examples are integrated into or deployed with this assistant.
 
-**Reading paths by role:** [applied AI architect or specialist solutions architect, forward deployed or applied AI engineer, or platform architect (agentic AI first, then charging and settlement)](https://github.com/subhamviky/enterprise-agentic-showcase/blob/main/docs/PORTFOLIO_ARCHITECTURE_AND_NAVIGATION.md#start-here-choose-a-reading-path) — one shared professional foundation, three routes through the repositories.
+**Reading paths by role:** [applied AI architect or specialist solutions architect, forward deployed or applied AI engineer, or agentic AI platform architect, including charges, settlement and payment platforms](https://github.com/subhamviky/enterprise-agentic-showcase/blob/main/docs/PORTFOLIO_ARCHITECTURE_AND_NAVIGATION.md#start-here-choose-a-reading-path) — one shared professional foundation, three routes through the repositories.
 
 ![Enterprise Finance GenAI Assistant](docs/assets/finance-genai-banner.png)
 
