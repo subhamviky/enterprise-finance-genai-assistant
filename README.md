@@ -33,6 +33,8 @@ contracts (hub design note GCP-01; the challenges they handle: [E2A](https://git
 | audit-ai-service | [financial-settlement-platform](https://github.com/subhamviky/financial-settlement-platform) | audit findings per settlement (read) |
 | o2c-agent-service | [order-to-cash-agentic-ai](https://github.com/subhamviky/order-to-cash-agentic-ai) | orders (read) |
 
+<!-- design-docs-link -->**Design documents:** [this repository's design documents, Markdown and PDF](#design-documents) · [every design document across the portfolio](https://github.com/subhamviky/subhamviky/blob/main/DESIGN_DOCUMENTS.md)<!-- /design-docs-link -->
+
 ## How it works
 
 ```
@@ -118,3 +120,18 @@ Two small tools for the live model (a Gemini key; the key is read from Secret Ma
 | `python -m genai_assistant_service.release.gate --skip-tests` with `E2A_PROVIDER_PROFILE=gemini_api` | the 53 golden and 9 red-team cases against the live model |
 | [`landscape/live_cases.py`](landscape/live_cases.py) `CASE_ID ...` | runs chosen cases and prints status, intent, degradation, model errors (a 429 shows here) and the answer |
 | [`landscape/probe_model.py`](landscape/probe_model.py) `MODEL_ID ...` | what a Gemini API model accepts with the features the adapter sends (system prompt, thinking level, JSON) |
+
+<!-- design-docs:begin -->
+## Design documents
+
+Each design document is Markdown here, with a PDF copy to view or download where one exists.
+
+| Document | Read | PDF |
+|---|---|---|
+| GenAI assistant design (HLD and LLD) | [Markdown](docs/design/GENAI_ASSISTANT_DESIGN.md) | [View](docs/design/GenAI_Assistant_Design_Document.pdf) · [Download](https://github.com/subhamviky/enterprise-finance-genai-assistant/raw/main/docs/design/GenAI_Assistant_Design_Document.pdf) |
+| **Case studies:** Phase B: reliability and operations | [Markdown](docs/case-studies/phase-b-reliability-and-operations.md) | [View](docs/case-studies/phase-b-reliability-and-operations.pdf) · [Download](https://github.com/subhamviky/enterprise-finance-genai-assistant/raw/main/docs/case-studies/phase-b-reliability-and-operations.pdf) |
+| **Case studies:** Phase C: customer-shaped delivery | [Markdown](docs/case-studies/phase-c-customer-shaped.md) | [View](docs/case-studies/phase-c-customer-shaped.pdf) · [Download](https://github.com/subhamviky/enterprise-finance-genai-assistant/raw/main/docs/case-studies/phase-c-customer-shaped.pdf) |
+| **Records:** Engineering records (ADRs, security, operations) | [Folder](docs/engineering/) | [View](docs/engineering/Enterprise_Finance_GenAI_Assistant_Engineering_Records.pdf) · [Download](https://github.com/subhamviky/enterprise-finance-genai-assistant/raw/main/docs/engineering/Enterprise_Finance_GenAI_Assistant_Engineering_Records.pdf) |
+
+Every design document across the portfolio, in one table: [design document index](https://github.com/subhamviky/subhamviky/blob/main/DESIGN_DOCUMENTS.md).
+<!-- design-docs:end -->
