@@ -33,7 +33,11 @@ contracts (hub design note GCP-01; the challenges they handle: [E2A](https://git
 | audit-ai-service | [financial-settlement-platform](https://github.com/subhamviky/financial-settlement-platform) | audit findings per settlement (read) |
 | o2c-agent-service | [order-to-cash-agentic-ai](https://github.com/subhamviky/order-to-cash-agentic-ai) | orders (read) |
 
-<!-- design-docs-link -->**Design documents:** [this repository's design documents, Markdown and PDF](#design-documents) · [every design document across the portfolio](https://github.com/subhamviky/subhamviky/blob/main/DESIGN_DOCUMENTS.md)<!-- /design-docs-link -->
+<!-- design-docs-link -->
+
+**Design documents:** [this repository's design documents, Markdown and PDF](#design-documents) · [every design document across the portfolio](https://github.com/subhamviky/subhamviky/blob/main/DESIGN_DOCUMENTS.md)
+
+<!-- /design-docs-link -->
 
 ## How it works
 
