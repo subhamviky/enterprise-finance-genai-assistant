@@ -466,7 +466,7 @@ files = [
 
 [[package]]
 name = "e2a-adapters"
-version = "1.13.1"
+version = "1.14.0"
 description = "E2A ports on cloud infrastructure: stores, brokers, secrets and identity on AWS, Google Cloud and Azure"
 optional = false
 python-versions = ">=3.11"
@@ -489,13 +489,13 @@ test = ["moto[dynamodb,secretsmanager,sns,sqs] (>=5.0)", "pytest (>=8.2)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-framework.git"
-reference = "v1.20.2"
-resolved_reference = "f906d91a2870baa2fd0bfeca8933a94f3465eedb"
+reference = "v1.22.0"
+resolved_reference = "2b5064cd201ea5c86d22153c3136ecb7be0069ae"
 subdirectory = "adapters"
 
 [[package]]
 name = "e2a-framework"
-version = "1.20.2"
+version = "1.22.0"
 description = "E2A - Enterprise-to-Agentic runtime contracts (reference implementation)"
 optional = false
 python-versions = ">=3.11"
@@ -513,12 +513,12 @@ test = ["pytest (>=8.2)", "pyyaml (>=6.0)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-framework.git"
-reference = "v1.20.2"
-resolved_reference = "f906d91a2870baa2fd0bfeca8933a94f3465eedb"
+reference = "v1.22.0"
+resolved_reference = "2b5064cd201ea5c86d22153c3136ecb7be0069ae"
 
 [[package]]
 name = "e2a-managed-providers"
-version = "0.3.3"
+version = "0.4.1"
 description = "Frontier-provider managed services (Anthropic, OpenAI, Google, Meta) behind the vendor-neutral E2A contracts, selected by configuration."
 optional = true
 python-versions = ">=3.12"
@@ -528,8 +528,8 @@ files = []
 develop = false
 
 [package.dependencies]
-e2a-adapters = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.20.2", subdirectory = "adapters"}
-e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.20.2"}
+e2a-adapters = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.22.0", subdirectory = "adapters"}
+e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.22.0"}
 google-auth = {version = ">=2.30", optional = true}
 google-cloud-firestore = {version = ">=2.16", optional = true}
 google-cloud-pubsub = {version = ">=2.21", optional = true}
@@ -555,12 +555,12 @@ otel = ["opentelemetry-exporter-otlp (>=1.30)", "opentelemetry-sdk (>=1.30)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-managed-providers.git"
-reference = "v0.3.3"
-resolved_reference = "a7a9f604f78366ea5f977ac50e9df6f344bb52d7"
+reference = "v0.4.1"
+resolved_reference = "73311c5cef6c45da123c9a5c98b8973383948661"
 
 [[package]]
 name = "e2a-orchestration"
-version = "0.4.4"
+version = "0.5.2"
 description = "Optional read-only adaptive reasoning for E2A"
 optional = true
 python-versions = ">=3.12"
@@ -570,7 +570,7 @@ files = []
 develop = false
 
 [package.dependencies]
-e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.20.2"}
+e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.22.0"}
 langchain = {version = "1.7.0", optional = true}
 langchain-core = {version = "1.9.5", optional = true}
 langgraph = {version = "1.3.3", optional = true}
@@ -582,8 +582,8 @@ test = ["pytest (>=8,<10)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-orchestration.git"
-reference = "v0.4.4"
-resolved_reference = "3f5345e8d1e26c4332aac3f0e8c01c872e4f00e8"
+reference = "v0.5.2"
+resolved_reference = "383699b19f2a9756c85b9b96e48e62826fbeee6b"
 
 [[package]]
 name = "fastapi"
@@ -2907,4 +2907,4 @@ gemini = ["e2a-managed-providers"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "0329f42d2074a85c80b75c6c33f2069d48fd81a0fad053f4ea3cca3d74dab0d9"
+content-hash = "b825e9547a36265bd0615bfa1e97c32a11839dd248124ae4708e34a09cc013e0"
