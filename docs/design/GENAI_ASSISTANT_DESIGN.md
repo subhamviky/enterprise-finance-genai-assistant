@@ -1,5 +1,9 @@
 # Enterprise Finance GenAI Assistant — Design
 
+<!-- e2a-docs-link -->
+**Documentation:** [E2A documentation website](https://subhamviky.github.io/e2a-docs/) · [E2A Core](https://subhamviky.github.io/e2a-docs/core/) · [Core manual (PDF)](https://github.com/subhamviky/e2a-docs/blob/main/pdf/E2A_Core_Manual.pdf)
+<!-- /e2a-docs-link -->
+
 ### High-Level and Low-Level Design
 
 *This document describes `genai-assistant-service`, a finance investigator over the Order-to-Cash landscape. It answers why a payment is unmatched or a settlement is delayed or flagged from the systems of record, with citations; it proposes a write-off or refund within policy; and it executes an adjustment only after a second person approves, exactly once. Models draft and explain; policy, identity and a person decide; deterministic code acts. The document covers the design from the requirements down to class contracts, as the code on `main` implements it, and runs on Google Cloud. It follows the structure of the Order-to-Cash design document and refers to the E2A, A2C and e2a-managed-providers documents rather than repeating them.*
