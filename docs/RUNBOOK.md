@@ -94,7 +94,7 @@ for pair in \
 done
 ```
 
-The paths assume the four repositories are cloned side by side and you are in `landscape/foundation`; adjust `../../../` otherwise. Docker Hub and the base images are reached from Cloud Shell. For a current build, use the versions declared in each service manifest: Python core and adapter source from E2A `v1.18.0`, optional managed providers `v0.2.7`, and (for the finance assistant's optional adaptive extra) orchestration `v0.4.1`. The Java settlement build still uses Java E2A `1.11.0`. The original cutover used earlier pinned versions; preserve its recorded evidence and use the [current compatibility guide](https://github.com/subhamviky/e2a-framework/blob/main/docs/adaptive-compatibility.md) for new builds.
+The paths assume the four repositories are cloned side by side and you are in `landscape/foundation`; adjust `../../../` otherwise. Docker Hub and the base images are reached from Cloud Shell. For a current build, use the versions declared in each service manifest: Python core and adapter source from E2A `v1.20.2`, optional managed providers `v0.3.3`, and (for the finance assistant's optional adaptive extra) orchestration `v0.4.4`. The Java settlement build still uses Java E2A `1.11.0`. The original cutover used earlier pinned versions; preserve its recorded evidence and use the [current compatibility guide](https://github.com/subhamviky/e2a-framework/blob/main/docs/adaptive-compatibility.md) for new builds.
 
 ## 6. The services, in this order
 
@@ -355,7 +355,7 @@ its business idempotency key and physical ledger confirmation rules.
 With adaptive conversation already enabled, set `GENAI_EXCEPTION_CAPABILITY`
 to `direct` or `specialist` at startup to use the logical reconciliation
 exception read. The default `legacy` keeps the previously verified adaptive
-read binding. Use E2A v1.18.0, orchestration v0.4.1 and managed providers v0.2.7
+read binding. Use E2A v1.20.2, orchestration v0.4.4 and managed providers v0.3.3
 as a compatible set. Managed providers remain optional.
 
 The model can request the current exception only. Trusted conversation logic
