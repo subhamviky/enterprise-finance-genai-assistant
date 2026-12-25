@@ -35,7 +35,7 @@ contracts (hub design note GCP-01; the challenges they handle: [E2A](https://git
 
 <!-- e2a-docs-link -->
 
-**Framework documentation:** this project is built on E2A. [E2A documentation website](https://subhamviky.github.io/e2a-docs/) · [E2A Core](https://subhamviky.github.io/e2a-docs/core/) · [Change data with an approval](https://subhamviky.github.io/e2a-docs/core/guides/#change-data-with-an-approval) · [Gemini on Google Cloud](https://subhamviky.github.io/e2a-docs/providers/google_vertex/)
+**Framework documentation:** this project is built on E2A. [Enterprise-to-Agentic (E2A) Framework](https://subhamviky.github.io/e2a-docs/) · [E2A Core](https://subhamviky.github.io/e2a-docs/core/) · [Change data with an approval](https://subhamviky.github.io/e2a-docs/core/guides/#change-data-with-an-approval) · [Gemini on Google Cloud](https://subhamviky.github.io/e2a-docs/providers/google_vertex/)
 
 <!-- /e2a-docs-link -->
 
