@@ -13,8 +13,7 @@ an adjustment only after **a second person approves**, exactly once.
 Optional [R3 conversations](docs/RUNBOOK.md#r3-opt-in-conversations) support bank-line follow-ups. See the [offline comparison](docs/EVALUATION_REPORT.md#r3-paired-offline-comparison) for measured tradeoffs.
 
 
-> **Reference implementation, not a production service.** Synthetic data only (tenant `acme`); it
-> runs on Google Cloud with a Gemini model. See [SECURITY.md](SECURITY.md).
+> **Production-derived reference implementation.** Built from enterprise charges, settlement, reconciliation and customer-escalation experience, using synthetic data only (tenant `acme`); it runs on Google Cloud with a Gemini model. See [SECURITY.md](SECURITY.md).
 >
 > **Verified in the cloud (25 November 2026):** the five-service landscape ran in a real Google Cloud
 > project and the end-to-end scenario passed against the deployed services (about 125 seconds). Run against the live model (`gemini-3.5-flash-lite`), the 53 golden cases
