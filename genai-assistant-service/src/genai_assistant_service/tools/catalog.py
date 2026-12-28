@@ -4,7 +4,7 @@ stubs; completed by hand). config["tools"] = tools().
 execute() (inherited from E2A's BaseToolService, public) validates the input, applies the commit
 gate and runs the call through the tool's resilience policy. Agents reach a tool only through
 io_read (reads, retried freely) or io_modify (material: always with an idempotency key; a
-transport failure is UNKNOWN, never a blind retry), limited by the governance tool_policy. Every
+lost answer is sent again only with the same key, to a receiver that honours it, else it is UNKNOWN), limited by the governance tool_policy. Every
 result carries physical_success and a typed outcome: a model's text is never the truth.
 
 The tenant comes from the request context, never from the model. Calls carry this service's own
@@ -36,6 +36,9 @@ class HttpJsonTool(RestToolService):
                  transport: Optional[httpx.AsyncBaseTransport] = None, material: bool = False) -> None:
         self.name, self.base_url, self.method, self.path = name, base_url.rstrip("/"), method, path
         self.required, self.material = required, material
+        # E2A sends a material call again after a lost answer only to a receiver that de-duplicates on the
+        # idempotency key (v1.23.0). Both receivers here do.
+        self.honours_idempotency_key = material
         self.success = success or (lambda status, body: 200 <= status < 300)
         self.definitive = definitive or (lambda status, body: 400 <= status < 500)
         self.transport = transport

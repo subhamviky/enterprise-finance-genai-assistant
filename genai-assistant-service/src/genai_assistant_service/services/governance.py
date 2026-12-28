@@ -80,7 +80,11 @@ class ServiceGovernance(BaseGovernanceFramework):
             CapacityStage(self.limiter),
             TokenBudgetStage(),
             FirewallStage(policy.injection_patterns, policy.redaction, fields=('query',),
-                          max_chars=policy.max_query_chars),
+                          max_chars=policy.max_query_chars,
+                          # Records of the source systems are evidence, not requests. The model call still refuses a
+                          # prompt that carries such a sentence, and the verified facts then answer without the model.
+                          # Without this, one poisoned bank line would make its own exception impossible to review.
+                          trusted_fields=('evidence', 'settlements', 'settlement_now')),
             EntitlementStage(policy),
             ApprovalStage(required=lambda state, ctx: actionable(state),
                           reason=(f'an adjustment waits for {needed} different {policy.approver_role}s (four eyes)'

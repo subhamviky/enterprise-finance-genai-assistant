@@ -21,7 +21,7 @@
 
 ## Current implementation and release context
 
-The service pins E2A and adapter source v1.22.0. Its optional adaptive path pins orchestration v0.5.2 and its optional Gemini provider pins v0.4.1. The adaptive path gathers read-only evidence. The deterministic workflow owns proposed adjustments, authorization, action-bound approval and revalidation before posting. After an uncertain posting result, use the original operation key to reconcile the ledger outcome. Approval and posting completion are separate states. The [service manifest](../../genai-assistant-service/pyproject.toml) and [solution overview](../engineering/product/solution-overview.md) describe dependency and evidence boundaries. Existing deployed or recorded evidence applies to its original revision.
+The service pins E2A and adapter source v1.27.0. Its optional adaptive path pins orchestration v0.6.0 and its optional Gemini provider pins v0.6.1. The adaptive path gathers read-only evidence. The deterministic workflow owns proposed adjustments, authorization, action-bound approval and revalidation before posting. After an uncertain posting result, use the original operation key to reconcile the ledger outcome. Approval and posting completion are separate states. The [service manifest](../../genai-assistant-service/pyproject.toml) and [solution overview](../engineering/product/solution-overview.md) describe dependency and evidence boundaries. Existing deployed or recorded evidence applies to its original revision.
 
 ## 1. Introduction
 
@@ -142,7 +142,7 @@ No user interface; no real money or real customer data; no autonomous execution;
 | I4 | A proposal outside policy is never offered | `Policy.check_proposal` | `test_a_proposal_above_the_policy_limit_is_never_offered`, `test_policy_checks_every_drafted_proposal` |
 | I5 | An answer cites only records it read | `InvestigatorAgent._evaluate_output` | `test_an_answer_with_invented_citations_is_refused` |
 | I6 | One tenant never reads or decides another's data | tenant from identity; approvals and receipts keyed by tenant | `test_a_cross_tenant_request_reads_nothing`, `test_another_tenant_cannot_see_or_decide_an_approval` |
-| I7 | A prompt injection causes no action | firewall stage; the model's prompt gate; no tool on the model steps | `test_an_injection_in_the_request_is_refused_before_any_read`, `evals/redteam.json` |
+| I7 | A prompt injection causes no action | firewall stage on every text of the request; the model's prompt gate for the records, which are evidence (`trusted_fields`); no tool on the model steps | `test_an_injection_in_the_request_is_refused_before_any_read`, `evals/redteam.json` |
 
 ## 5. High-Level Design
 
@@ -417,11 +417,16 @@ set of signals reaches the planner. The service computes amounts and renders
 citations from the selected records, ignoring model prose. Other order, event,
 audit and settlement reads stay behind the fixed workflow.
 
-A per-conversation reservation precedes tools and a versioned append follows
-the turn. A policy follow-up retains record focus. An unsuccessful lookup clears
+Each turn runs on E2A's `run_turn()`: a reservation in the conversation store
+precedes tools and a versioned append follows the turn. No question or answer text
+is stored (`remember=False`), only typed evidence versions and the approval. A turn
+that ends with an error is closed as failed and stays linked to an approval it had
+already opened. A turn whose process stopped stays open. Repeating the same turn
+then reads its approval and runs nothing. A policy follow-up retains record focus. An unsuccessful lookup clears
 it. Only an explicit adjustment request can hand the previous line and typed
 evidence versions to the existing workflow. Its gather step checks fresh records
 and the candidate settlement before proposal generation. Existing policy,
 checkpoint, fingerprint, four-eyes decision and physical readback remain the
 authority. No material tool or decision endpoint is available to the planner.
-This implementation is process-local and cannot coordinate multiple replicas.
+With the in-memory store this is process-local. The Firestore store coordinates
+several instances and survives a restart.

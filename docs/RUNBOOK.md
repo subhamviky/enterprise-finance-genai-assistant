@@ -94,7 +94,7 @@ for pair in \
 done
 ```
 
-The paths assume the four repositories are cloned side by side and you are in `landscape/foundation`; adjust `../../../` otherwise. Docker Hub and the base images are reached from Cloud Shell. For a current build, use the versions declared in each service manifest: Python core and adapter source from E2A `v1.22.0`, optional managed providers `v0.4.1`, and (for the finance assistant's optional adaptive extra) orchestration `v0.5.2`. The Java settlement build uses Java E2A `1.21.0`. The original cutover used earlier pinned versions; preserve its recorded evidence and use the [current compatibility guide](https://github.com/subhamviky/e2a-framework/blob/main/docs/adaptive-compatibility.md) for new builds.
+The paths assume the four repositories are cloned side by side and you are in `landscape/foundation`; adjust `../../../` otherwise. Docker Hub and the base images are reached from Cloud Shell. For a current build, use the versions declared in each service manifest: Python core and adapter source from E2A `v1.27.0`, optional managed providers `v0.6.1`, and (for the finance assistant's optional adaptive extra) orchestration `v0.6.0`. The Java settlement build uses Java E2A `1.21.0`. The original cutover used earlier pinned versions; preserve its recorded evidence and use the [current compatibility guide](https://github.com/subhamviky/e2a-framework/blob/main/docs/adaptive-compatibility.md) for new builds.
 
 ## 6. The services, in this order
 
@@ -319,7 +319,9 @@ For a credential-free exercise run `poetry run pytest -q tests/test_conversation
    does not establish posting. Treat missing confirmation as unresolved.
 
 Only the creating tenant and subject can use the conversation. Each successful HTTP
-turn advances the version, including clarification and refusal. A stale, concurrent,
+turn advances the version, including clarification and refusal. A turn that ends with
+an error advances it too: send the same `turn_id` and `expected_version` again to get
+the new version, and the approval if the turn opened one. A stale, concurrent,
 duplicate or 65th turn returns 409. Expiry, restart and inaccessible IDs return 404.
 After a lost response, check existing approvals before starting again. Never retry
 a financial action to reconstruct history. The store retains opaque turn IDs,
@@ -341,9 +343,10 @@ a TTL policy on its `ttl` field for physical cleanup. The application enforces t
 updates with the existing Firestore client. Memory remains the default and
 switching back preserves the Firestore collection.
 
-A durable turn reserves its UUID before dispatch and appends verified references
-after dispatch. Both operations check the conversation version. An incomplete
-turn blocks later turns in that conversation to avoid repeating dispatch. Retry
+Every turn runs on E2A's `run_turn()`, with either store. It reserves its UUID before
+dispatch and appends verified references after dispatch. Both operations check the
+conversation version. A turn whose process stopped stays open and blocks later turns
+in that conversation to avoid repeating dispatch. Retry
 the same UUID and original expected version to observe the owning user's approval
 and receipt when available. An `UNRESOLVED` response means the approval could not
 be confirmed. Check the approval system before continuing in a new conversation.
@@ -355,7 +358,7 @@ its business idempotency key and physical ledger confirmation rules.
 With adaptive conversation already enabled, set `GENAI_EXCEPTION_CAPABILITY`
 to `direct` or `specialist` at startup to use the logical reconciliation
 exception read. The default `legacy` keeps the previously verified adaptive
-read binding. Use E2A v1.22.0, orchestration v0.5.2 and managed providers v0.4.1
+read binding. Use E2A v1.27.0, orchestration v0.6.0 and managed providers v0.6.1
 as a compatible set. Managed providers remain optional.
 
 The model can request the current exception only. Trusted conversation logic

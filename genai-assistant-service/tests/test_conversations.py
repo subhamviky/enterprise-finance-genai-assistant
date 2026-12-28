@@ -189,6 +189,38 @@ def test_injected_document(conversation, monkeypatch):
     assert conversation[1]("Was it a surcharge?", 0)["status"] == "UNVERIFIED"
 
 
+def test_a_failed_turn_is_closed_and_the_conversation_goes_on(conversation, monkeypatch, assistant, landscape):
+    """The error comes after the proposal was committed: the same turn answers with its approval, and the
+    conversation cannot open a second one."""
+    api, send = conversation
+    send(COST, 0)
+    service, turn = api.app.state.conversations, str(uuid4())
+    route = service.route
+
+    def broken(*args):
+        route(*args)
+        raise ValueError("the answer was lost")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(service, "route", broken)
+        send("Propose an adjustment", 1, code=400, turn_id=turn)
+    assert send("that record", 1, code=409)                          # the failed turn counts
+    again = send("Propose an adjustment", 1, turn_id=turn)
+    assert (again["status"], again["version"]) == ("PENDING", 2)
+    assert send("Status?", 2)["approval_id"] == again["approval_id"]
+    send(COST, 3)
+    assert send("Propose an adjustment", 4)["status"] == "CLARIFY"
+    assert len(assistant.approvals.list("acme")) == 1 and not landscape.posted()
+
+
+def test_no_text_of_a_conversation_is_stored(conversation, assistant):
+    from e2a import Identity
+    service = conversation[0].app.state.conversations
+    answer = conversation[1](COST, 0)
+    history = service.store.load(Identity("acme", ANA), answer["conversation_id"])
+    assert len(history.messages) == 2 and not any(m.text or m.turn for m in history.messages)
+
+
 @pytest.mark.skipif(not os.getenv("FIRESTORE_EMULATOR_HOST"), reason="Firestore emulator required")
 def test_durable_restart_after_proposal_commit(monkeypatch, client, make_assistant, landscape):
     pytest.importorskip("e2a_orchestration")
