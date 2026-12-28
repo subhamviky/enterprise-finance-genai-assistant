@@ -2,6 +2,18 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 28 December 2026
+### Changed
+- Pin E2A to v1.27.0, its adapters to 1.17.0 (same tag), optional orchestration to v0.6.0 and optional managed providers to v0.6.1.
+- **Conversations run on E2A's `run_turn()`, with one path for both stores.** The in-memory store now also reserves a turn before anything runs, and a repeated request learns what the turn led to. As before, no question or answer text is stored: only record identifiers and the approval.
+- **A turn that ends with an error no longer blocks its conversation.** Send the same `turn_id` again: the answer has the approval that the turn opened, or `UNRESOLVED`, and the new `version`. That approval stays linked, so the conversation cannot propose the same adjustment twice. Only a turn whose process stopped still blocks the conversation.
+- **A posting is sent again after a lost answer only because its receiver de-duplicates.** E2A now sends a material call once, unless the tool says that its receiver honours the idempotency key. `post_adjustment` and `resolve_exception` say so.
+- **E2A's firewall now searches every text field, not only the question.** Records of the source systems stay evidence: the model call refuses a prompt with an injected instruction, and the verified facts answer without the model, as before.
+- A repeated request keeps its one approval, as one atomic create.
+
+### Fixed
+- **Four evaluation cases were out of date and hidden by the average (0.943).** The two tenant-separation cases asked with a role that the other customer does not have, so they were refused before the separation was tested. The two approval cases did not count the call that closes the exception. All 53 cases score 1.0 with the simulated model.
+
 ## 24 December 2026
 ### Changed
 - Pin E2A to v1.22.0, its adapters to 1.14.0 (same tag), optional orchestration to v0.5.2 and optional managed providers to v0.4.1. No service code changed.

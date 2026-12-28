@@ -466,7 +466,7 @@ files = [
 
 [[package]]
 name = "e2a-adapters"
-version = "1.14.0"
+version = "1.17.0"
 description = "E2A ports on cloud infrastructure: stores, brokers, secrets and identity on AWS, Google Cloud and Azure"
 optional = false
 python-versions = ">=3.11"
@@ -489,13 +489,13 @@ test = ["moto[dynamodb,secretsmanager,sns,sqs] (>=5.0)", "pytest (>=8.2)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-framework.git"
-reference = "v1.22.0"
-resolved_reference = "2b5064cd201ea5c86d22153c3136ecb7be0069ae"
+reference = "v1.27.0"
+resolved_reference = "5c98ada4707b2716ebf16d75768ad15c196cb47e"
 subdirectory = "adapters"
 
 [[package]]
 name = "e2a-framework"
-version = "1.22.0"
+version = "1.27.0"
 description = "E2A - Enterprise-to-Agentic runtime contracts (reference implementation)"
 optional = false
 python-versions = ">=3.11"
@@ -513,12 +513,12 @@ test = ["pytest (>=8.2)", "pyyaml (>=6.0)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-framework.git"
-reference = "v1.22.0"
-resolved_reference = "2b5064cd201ea5c86d22153c3136ecb7be0069ae"
+reference = "v1.27.0"
+resolved_reference = "5c98ada4707b2716ebf16d75768ad15c196cb47e"
 
 [[package]]
 name = "e2a-managed-providers"
-version = "0.4.1"
+version = "0.6.1"
 description = "Frontier-provider managed services (Anthropic, OpenAI, Google, Meta) behind the vendor-neutral E2A contracts, selected by configuration."
 optional = true
 python-versions = ">=3.12"
@@ -528,39 +528,40 @@ files = []
 develop = false
 
 [package.dependencies]
-e2a-adapters = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.22.0", subdirectory = "adapters"}
-e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.22.0"}
-google-auth = {version = ">=2.30", optional = true}
-google-cloud-firestore = {version = ">=2.16", optional = true}
-google-cloud-pubsub = {version = ">=2.21", optional = true}
-google-cloud-secret-manager = {version = ">=2.20", optional = true}
-google-genai = {version = ">=3.0", optional = true}
+e2a-adapters = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.27.0", subdirectory = "adapters"}
+e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.27.0"}
+google-auth = {version = ">=2.30,<3", optional = true}
+google-cloud-firestore = {version = ">=2.16,<3", optional = true}
+google-cloud-pubsub = {version = ">=2.21,<3", optional = true}
+google-cloud-secret-manager = {version = ">=2.20,<3", optional = true}
+google-genai = {version = ">=3.0,<4", optional = true}
 httpx = ">=0.27"
 pyyaml = ">=6.0"
 
 [package.extras]
 all = ["e2a-managed-providers[anthropic-aws,gemini-api,google-vertex,ogx,openai-azure,otel]"]
-anthropic-aws = ["anthropic[aws,bedrock] (>=2.0)", "boto3 (>=1.40)"]
-aws = ["boto3 (>=1.40)"]
-azure = ["azure-cosmos (>=4.7)", "azure-identity (>=1.19)", "azure-keyvault-secrets (>=4.8)", "azure-servicebus (>=7.12)"]
-dev = ["e2a-managed-providers[all]", "moto[dynamodb] (>=5.0)", "pytest (>=8.2)", "pytest-asyncio (>=0.24)", "respx (>=0.21)"]
-gcp = ["google-auth (>=2.30)", "google-cloud-firestore (>=2.16)", "google-cloud-pubsub (>=2.21)", "google-cloud-secret-manager (>=2.20)"]
-gemini-api = ["e2a-managed-providers[gcp]", "google-genai (>=3.0)"]
-google-vertex = ["e2a-managed-providers[gcp]", "google-genai (>=3.0)"]
+anthropic-aws = ["anthropic[aws,bedrock] (>=2.0,<3)", "boto3 (>=1.40,<2)"]
+aws = ["boto3 (>=1.40,<2)"]
+azure = ["azure-cosmos (>=4.7,<5)", "azure-identity (>=1.19,<2)", "azure-keyvault-secrets (>=4.8,<5)", "azure-servicebus (>=7.12,<8)"]
+dev = ["e2a-managed-providers[all,mcp]", "moto[dynamodb] (>=5.0)", "pytest (>=8.2)", "pytest-asyncio (>=0.24)", "respx (>=0.21)"]
+gcp = ["google-auth (>=2.30,<3)", "google-cloud-firestore (>=2.16,<3)", "google-cloud-pubsub (>=2.21,<3)", "google-cloud-secret-manager (>=2.20,<3)"]
+gemini-api = ["e2a-managed-providers[gcp]", "google-genai (>=3.0,<4)"]
+google-vertex = ["e2a-managed-providers[gcp]", "google-genai (>=3.0,<4)"]
+mcp = ["mcp (>=2.4,<3)"]
 meta-llama = ["e2a-managed-providers[ogx]"]
-ogx = ["boto3 (>=1.40)", "openai (>=3.0)"]
-openai-azure = ["e2a-managed-providers[azure]", "openai (>=3.0)"]
-otel = ["opentelemetry-exporter-otlp (>=1.30)", "opentelemetry-sdk (>=1.30)"]
+ogx = ["boto3 (>=1.40,<2)", "openai (>=3.0,<4)"]
+openai-azure = ["e2a-managed-providers[azure]", "openai (>=3.0,<4)"]
+otel = ["opentelemetry-exporter-otlp (>=1.30,<2)", "opentelemetry-sdk (>=1.30,<2)"]
 
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-managed-providers.git"
-reference = "v0.4.1"
-resolved_reference = "73311c5cef6c45da123c9a5c98b8973383948661"
+reference = "v0.6.1"
+resolved_reference = "c4e26a36a3fab04fdc78066474bceabb22cc8931"
 
 [[package]]
 name = "e2a-orchestration"
-version = "0.5.2"
+version = "0.6.0"
 description = "Optional read-only adaptive reasoning for E2A"
 optional = true
 python-versions = ">=3.12"
@@ -570,7 +571,7 @@ files = []
 develop = false
 
 [package.dependencies]
-e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.22.0"}
+e2a-framework = {git = "https://github.com/subhamviky/e2a-framework.git", rev = "v1.27.0"}
 langchain = {version = "1.7.0", optional = true}
 langchain-core = {version = "1.9.5", optional = true}
 langgraph = {version = "1.3.3", optional = true}
@@ -582,8 +583,8 @@ test = ["pytest (>=8,<10)"]
 [package.source]
 type = "git"
 url = "https://github.com/subhamviky/e2a-orchestration.git"
-reference = "v0.5.2"
-resolved_reference = "383699b19f2a9756c85b9b96e48e62826fbeee6b"
+reference = "v0.6.0"
+resolved_reference = "60b666a61e651a45947ec865b8f6980c18ad5a2b"
 
 [[package]]
 name = "fastapi"
@@ -2907,4 +2908,4 @@ gemini = ["e2a-managed-providers"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12"
-content-hash = "b825e9547a36265bd0615bfa1e97c32a11839dd248124ae4708e34a09cc013e0"
+content-hash = "a20860fdb62fc15170b0cabbd00f0ef663745445c6acb231c50d829c98b349ac"

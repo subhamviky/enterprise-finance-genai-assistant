@@ -1,12 +1,11 @@
 """Owner-only history. Only verified references survive a turn."""
 import os
 import re
-import threading
+from dataclasses import replace
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
-from e2a import Identity
-from e2a.conversation import (ConversationConflict, ConversationMessage, InMemoryConversationStore,
-                              WorkflowRef)
+from e2a import Identity, TurnAnswer, run_turn
+from e2a.conversation import ConversationConflict, InMemoryConversationStore, WorkflowRef
 
 from .adaptive import investigate
 from .assistant import Forbidden, NotFound
@@ -24,8 +23,7 @@ class Conversations:
     def __init__(self, service):
         self.service = service
         backend = os.getenv("GENAI_CONVERSATION_BACKEND", "memory")
-        self.durable = backend == "firestore"
-        if self.durable:
+        if backend == "firestore":
             if os.getenv("GENAI_STATE_BACKEND") != "firestore":
                 raise ValueError("Durable conversations require durable approvals and claims")
             from google.cloud import firestore
@@ -41,8 +39,6 @@ class Conversations:
             self.store = InMemoryConversationStore(retention_seconds=1800, redact=lambda _: "")
         else:
             raise ValueError("GENAI_CONVERSATION_BACKEND must be memory or firestore")
-        self.lock = threading.Lock()
-        self.busy = set()
 
     def identity(self, who):
         policy = self.service.book.for_tenant(who.tenant_id)
@@ -58,71 +54,67 @@ class Conversations:
         return dict(conversation_id=cid, version=0)
 
     def turn(self, who, cid, body, correlation):
+        """One turn on E2A's run_turn(): it is reserved before any model runs, so two requests, two instances or a
+        retry never run it twice. No question or answer text is stored. The store has two entries per turn; the
+        public version counts turns."""
         identity = self.identity(who)
-        if self.durable:
-            return self.durable_turn(identity, who, cid, body, correlation)
-        with self.lock:
-            try:
-                history = self.store.load(identity, cid)
-            except PermissionError:
-                raise NotFound("conversation unavailable")
-            mid = str(body.turn_id)
-            if (cid in self.busy or history.version != body.expected_version or history.version >= 64
-                    or any(m.message_id == mid for m in history.messages)):
-                raise ConversationConflict()
-            self.busy.add(cid)
-        try:
-            answer, refs = self.route(identity, who, body.text.strip(), history.messages, correlation)
-            workflow = (WorkflowRef(answer["approval_id"], answer["status"])
-                        if answer.get("approval_id") else None)
-            try:
-                updated = self.store.compare_and_append(identity, cid, history.version,
-                                                        ConversationMessage(mid, "", refs, workflow))
-            except PermissionError:
-                raise NotFound("Conversation expired. Check approvals before retrying.")
-            return dict(answer, conversation_id=cid, turn_id=mid, version=updated.version,
-                        correlation_id=correlation)
-        finally:
-            with self.lock:
-                self.busy.remove(cid)
-
-    def durable_turn(self, identity, who, cid, body, correlation):
-        # Admission and completion occupy separate chunks. The public version counts turns.
-        mid = str(body.turn_id)
-        reservation = "pending:" + mid
-        dispatch_id = uuid5(NAMESPACE_URL, f"urn:genai:conversation:{cid}:{mid}").hex
         try:
             history = self.store.load(identity, cid)
-            version = history.version // 2
-            if history.version % 2:
-                if history.messages[-1].message_id != reservation or body.expected_version != version:
-                    raise ConversationConflict()
-                # A retry may race the first request. Observe authoritative state only.
-                approval = self.service.approvals.for_conversation_dispatch(
-                    who.tenant_id, who.user_id, dispatch_id)
-                result = dict(status="UNRESOLVED", answer="Check approvals before starting a new conversation.",
-                              citations=[], version=version)
-                if approval:
-                    key = approval["approval_id"]
-                    result.update(status=approval["status"], answer="Approval " + approval["status"],
-                                  approval_id=key, receipt=self.service.approvals.receipt(who.tenant_id, key))
-                return dict(result, conversation_id=cid, turn_id=mid, correlation_id=correlation)
-            if (version != body.expected_version or version >= 64
-                    or any(message.message_id == mid for message in history.messages)):
+            mid, version = str(body.turn_id), history.version // 2
+            closed = next((m for m in history.messages if m.message_id == mid), None)
+            if closed is not None and closed.status == "FAILED":      # its request ended with an error
+                return self.recovered(who, cid, mid, version, correlation)
+            if closed is not None or version != body.expected_version or version >= 64:
                 raise ConversationConflict()
-            self.store.compare_and_append(identity, cid, history.version, ConversationMessage(reservation, ""))
-            answer, refs = self.route(identity, who, body.text.strip(), history.messages[1::2],
-                                      correlation, dispatch_id=dispatch_id)
-            workflow = (WorkflowRef(answer["approval_id"], answer["status"])
-                        if answer.get("approval_id") else None)
-            self.store.compare_and_append(identity, cid, history.version + 1,
-                                          ConversationMessage(mid, "", refs, workflow))
-            return dict(answer, conversation_id=cid, turn_id=mid, version=version + 1,
+            answers = []
+
+            def work(_, key):
+                answer, refs = self.route(identity, who, body.text.strip(), self.entries(who, cid, history),
+                                          correlation, self.dispatch_id(cid, mid))
+                answers.append(answer)
+                workflow = (WorkflowRef(answer["approval_id"], answer["status"])
+                            if answer.get("approval_id") else None)
+                return TurnAnswer("", evidence=refs, workflow=workflow, remember=False)
+
+            result = run_turn(self.store, identity, cid, mid, "(not stored)", work, expected_version=history.version)
+            if result.status != "DONE":                               # still running, or its process stopped
+                return self.recovered(who, cid, mid, result.version // 2, correlation)
+            return dict(answers[0], conversation_id=cid, turn_id=mid, version=result.version // 2,
                         correlation_id=correlation)
         except PermissionError as exc:
             raise NotFound("Conversation unavailable. Check approvals before retrying.") from exc
 
-    def route(self, identity, who, text, messages, correlation, *, dispatch_id=None):
+    @staticmethod
+    def dispatch_id(cid, mid):
+        return uuid5(NAMESPACE_URL, f"urn:genai:conversation:{cid}:{mid}").hex
+
+    def recovered(self, who, cid, mid, version, correlation):
+        """What a turn without a stored answer led to, from the approvals alone. Nothing runs again."""
+        result = dict(status="UNRESOLVED", answer="No result was stored. Check approvals before asking again.",
+                      citations=[])
+        approval = self.service.approvals.for_conversation_dispatch(who.tenant_id, who.user_id,
+                                                                    self.dispatch_id(cid, mid))
+        if approval:
+            key = approval["approval_id"]
+            result.update(status=approval["status"], answer="Approval " + approval["status"], approval_id=key,
+                          receipt=self.service.approvals.receipt(who.tenant_id, key))
+        return dict(result, conversation_id=cid, turn_id=mid, version=version, correlation_id=correlation)
+
+    def entries(self, who, cid, history):
+        """The closed turns. A failed one is linked to the approval it may have opened before it failed, so that the
+        conversation cannot propose the same adjustment again."""
+        for entry in history.messages:
+            if entry.message_id.startswith("pending:"):
+                continue
+            if entry.status == "FAILED":
+                approval = self.service.approvals.for_conversation_dispatch(
+                    who.tenant_id, who.user_id, self.dispatch_id(cid, entry.message_id))
+                if approval:
+                    entry = replace(entry, workflow=WorkflowRef(approval["approval_id"], approval["status"]))
+            yield entry
+
+    def route(self, identity, who, text, messages, correlation, dispatch_id):
+        messages = tuple(messages)
         service = self.service
         policy = service.book.for_tenant(who.tenant_id)
         if not text or len(text) > policy.max_query_chars or any(re.search(p, text) for p in policy.injection_patterns):

@@ -13,6 +13,7 @@ class ApprovalStore(BaseCheckpointStore):
     """Approvals on a shared store, with an expiry: a PENDING approval older than ttl_seconds becomes EXPIRED the
     next time anyone reads or decides it (one compare-and-set, so every instance agrees), and an expired approval
     cannot be approved. There is no timer: expiry is decided at the moment it matters."""
+    save_if_absent = True                # one atomic create: a repeated request keeps its one approval
 
     def __init__(self, db: BaseTransactionalStore, ttl_seconds=None,
                  clock: Callable[[], float] = time.time) -> None:
@@ -41,16 +42,18 @@ class ApprovalStore(BaseCheckpointStore):
                 return expired
         return self._db.get(key)
 
-    def save(self, checkpoint, config=None, **kwargs) -> None:
+    def save(self, checkpoint, config=None, **kwargs) -> bool:
         state = checkpoint["state"]
         approval = {"approval_id": checkpoint["checkpoint_id"], "tenant_id": checkpoint["tenant_id"],
                     "requested_by": checkpoint["requested_by"], "status": "PENDING",
                     "proposal": state.get("proposal"), "query": state.get("query"),
                     "citations": [e["id"] for e in state.get("evidence") or []], "decided_by": None,
                     "created_at": self._clock(), "approvers": []}
-        if self._db.put_if_version(f"approval:{approval['approval_id']}",
-                                   {"approval": approval, "checkpoint": checkpoint}, None).committed:
-            self._index(approval["tenant_id"], approval["approval_id"])
+        if not self._db.put_if_version(f"approval:{approval['approval_id']}",
+                                       {"approval": approval, "checkpoint": checkpoint}, None).committed:
+            return False
+        self._index(approval["tenant_id"], approval["approval_id"])
+        return True
 
     def _index(self, tenant_id: str, approval_id: str) -> None:
         key = f"approvals:{tenant_id}"
