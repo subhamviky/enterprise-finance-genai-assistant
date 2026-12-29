@@ -2,6 +2,10 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 29 December 2026
+### Changed
+- **The landscape scenario confirms its orders.** o2c-agent-service now asks the user to confirm the customer, product, quantity and price before it pays an order. Step 1 checks these values, checks that nothing was ordered yet, and confirms. Against the cloud this needs the new o2c-agent-service to be deployed first: see the [runbook](docs/RUNBOOK.md). The assistant itself did not change.
+
 ## 28 December 2026
 ### Changed
 - Pin E2A to v1.27.0, its adapters to 1.17.0 (same tag), optional orchestration to v0.6.0 and optional managed providers to v0.6.1.
