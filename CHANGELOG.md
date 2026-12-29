@@ -4,6 +4,10 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## 29 December 2026
 ### Changed
+- Pin E2A to v1.28.0 (its adapters stay at 1.17.0, from the same tag), optional orchestration to v0.6.1 and optional managed providers to v0.7.0. No service code changed.
+- From E2A v1.28.0: a material tool call whose payload holds a masked value is not sent, and its outcome is `NOT_COMMITTED`.
+- From managed providers v0.7.0, when the Gemini profile is used: e-mail addresses, card numbers and phone numbers are masked in log entries too. A numeric identifier of 13 to 19 digits can be masked with them.
+- The `aidlc-verify` workflow moves to A2C v1.21.0. A label is now an allowance only when a maintainer who did not open the pull request set it after the last push. A change to a CI file or to a coding agent's rule file needs `aidlc:allow-infra`, wherever the file is.
 - **The landscape scenario confirms its orders.** o2c-agent-service now asks the user to confirm the customer, product, quantity and price before it pays an order. Step 1 checks these values, checks that nothing was ordered yet, and confirms. Against the cloud this needs the new o2c-agent-service to be deployed first: see the [runbook](docs/RUNBOOK.md). The assistant itself did not change.
 
 ## 28 December 2026

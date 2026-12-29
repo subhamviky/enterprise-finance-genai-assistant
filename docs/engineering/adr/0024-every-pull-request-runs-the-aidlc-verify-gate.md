@@ -21,3 +21,10 @@ C, as in the payment reconciliation engine. `.github/workflows/aidlc-verify.yml`
 - The gate and `genai-assistant-service-ci` are both required; neither replaces the other.
 - Standing context is guidance; the gate is what enforces.
 - The workflow is pinned to the A2C release tag (v1.10.0); a later A2C release is adopted by moving the pin in a pull request.
+
+## Update, 29 December 2026: A2C v1.21.0
+
+- The workflow moves from v1.10.0 to v1.21.0. It now needs `pull-requests: read`, because the gate asks GitHub who set a label, and when.
+- A label counts only when a maintainer who did not open the pull request set it after the last push. The repository variable `AIDLC_SOLE_MAINTAINER` is the exception for one person; it is not meant for normal use.
+- CI files and the rule files of coding agents need `aidlc:allow-infra` in the whole repository, not only in the service folder. A pull request with fewer tests needs `aidlc:allow-fewer-tests`.
+- The check to require is `aidlc-verify / verify`. The records in `.a2c/` did not have to change.
