@@ -49,8 +49,8 @@ approval binds to the exact proposal and record version. Ledger readback
 confirms the financial outcome. Ambiguity requires reconciliation under the
 original operation key.
 
-The current service manifest retains E2A v1.27.0, the matching adapter
-source, optional orchestration v0.6.0 and managed providers v0.6.1. The
+The current service manifest retains E2A v1.28.0, the matching adapter
+source, optional orchestration v0.6.1 and managed providers v0.7.0. The
 evaluation report preserves the versions and conditions of its recorded
 runs. Read [verification evidence](../../EVIDENCE.md) and the
 [operational runbook](../../RUNBOOK.md) before making a deployment claim.
