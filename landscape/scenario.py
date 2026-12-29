@@ -5,7 +5,8 @@ Firestore and Pub/Sub emulators, PostgreSQL in a container) or deployed (target 
 tenant `acme`. Every step is asserted; the first failure stops the run, and the table of steps goes to the
 workflow's summary.
 
-  1  an order goes through o2c-agent-service and settlement-service pays it
+  1  an order goes through o2c-agent-service: it asks the user to confirm what it read, pays nothing before
+     that, and settlement-service pays it once the same user confirms
   2  settlement's event reaches audit-ai (Pub/Sub push; or its poll when AUDIT_DELIVERY=poll)
   3  audit-ai flags a large settlement
   4  a bank statement with a short payment reaches reconciliation, which raises an exception
@@ -140,22 +141,35 @@ def main() -> None:
     ana, bo = person(INVESTIGATOR, "investigator"), person(APPROVER, "finance-approver")
 
     if PHASE != "approve":
-        # 1 an order, paid through settlement-service
-        def order(text: str, key: str) -> dict:
-            r = call("POST", f"{O2C}/api/v1/assistant", json={"text": text}, headers={**sales, "Idempotency-Key": f"scn-{RUN}-{key}"})
-            body = r.text[:400]
-            try:
-                data = r.json()
-            except ValueError:
-                data = {}
-            if "order" not in data:                       # show what the service said instead of a bare KeyError
-                step("1 An order through o2c-agent-service", False, f"HTTP {r.status_code}: {body}")
-            return data
+        # 1 an order, confirmed by its user, then paid through settlement-service (order-to-cash ADR 0013)
+        def order(sku: str, quantity: int, key: str) -> dict:
+            def o2c(path: str, **kwargs) -> dict:
+                r = call("POST", f"{O2C}{path}", **kwargs)
+                try:
+                    data = r.json()
+                except ValueError:
+                    data = None
+                if r.status_code != 200 or not isinstance(data, dict):      # show what the service said, not a KeyError
+                    step("1 An order through o2c-agent-service", False, f"HTTP {r.status_code}: {r.text[:400]}")
+                return data
 
-        printers = order("Order 3 units of SKU-100 for customer CUST-ACME", "printers")
-        scanners = order(f"Order {SCANNERS} units of SKU-200 for customer CUST-ACME", "scanners")
+            asked = o2c("/api/v1/assistant", json={"text": f"Order {quantity} units of {sku} for customer CUST-ACME"},
+                        headers={**sales, "Idempotency-Key": f"scn-{RUN}-{key}"})
+            read = asked.get("to_confirm") or {}
+            if asked.get("status") != "AWAITING_CONFIRMATION" or asked.get("order") \
+                    or (read.get("customer_id"), read.get("sku"), read.get("quantity")) != ("CUST-ACME", sku, quantity):
+                step("1 The user is asked to confirm the order before it is paid", False,
+                     f"asked for {quantity} x {sku}, got {json.dumps(asked)[:400]} (an answer without a confirmation "
+                     "means that the deployed o2c-agent-service is older than its ADR 0013: deploy it first)")
+            done = o2c(f"/api/v1/confirmations/{asked['confirmation_id']}/confirm", headers=sales)
+            if not done.get("order"):
+                step("1 The confirmed order is executed", False, json.dumps(done)[:400])
+            return done
+
+        printers = order("SKU-100", 3, "printers")
+        scanners = order("SKU-200", SCANNERS, "scanners")
         p_sid, s_sid = printers["order"]["settlement_id"], scanners["order"]["settlement_id"]
-        step("1 Orders for 3 printers and some scanners are paid",
+        step("1 Orders for 3 printers and some scanners are paid after their user confirms them",
              printers["order"]["status"] == "PAID" and scanners["order"]["status"] == "PAID",
              f"{printers['order']['order_id']} {printers['order']['amount']} EUR; {scanners['order']['order_id']} "
              f"{scanners['order']['amount']} EUR; statuses {printers['order']['status']} / {scanners['order']['status']}"
