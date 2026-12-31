@@ -8,12 +8,14 @@ import json
 import logging
 import os
 import re
+from typing import Any, Dict, List, Optional
 
-from e2a import BaseAgent
+from e2a import BaseAgent, RequestContext
 from pydantic import ValidationError
 
 from ..services.evidence import LINE_ID, ORDER_ID, SETTLEMENT_ID
 from .intent_agent_output import IntentAgentOutput
+from ..workflow.state import InvestigationState
 
 SYSTEM = ("You are IntentAgent. Classify a finance investigator's request into one intent: INVESTIGATE (why a "
           "payment or bank line is unmatched), EXPLAIN (why a settlement is delayed, failed or flagged), PROPOSE (a "
@@ -35,13 +37,13 @@ def json_object(text: str) -> dict:
         return json.loads(text[start:end + 1])
 
 
-def clean_id(value, query: str):
+def clean_id(raw_id: Any, query: str) -> Optional[str]:
     """An identifier the model returned, without the punctuation of the sentence around it ("ORD-7Q2K9X4M1B?" is
     "ORD-7Q2K9X4M1B"), kept only if it is in the request itself (live finding, GCP-01)."""
-    if not isinstance(value, str):
+    if not isinstance(raw_id, str):
         return None
-    value = value.strip().strip(".,;:!?()[]{}\"'`")
-    return value if value and value in query else None
+    found = raw_id.strip().strip(".,;:!?()[]{}\"'`")
+    return found if found and found in query else None
 
 
 POLICY_WORDS = re.compile(r"\b(policy|policies|limits?|thresholds?|procedures?|process|terms|allowed|permitted|"
@@ -92,7 +94,7 @@ def sure_intent(text: str):
 class IntentAgent(BaseAgent):
     agent_name = 'IntentAgent'
 
-    def _build_messages(self, state, ctx):
+    def _build_messages(self, state: InvestigationState, ctx: RequestContext) -> Optional[List[Dict[str, str]]]:
         sure = sure_intent(str(state.get('query', '')))
         if sure is not None:                       # no model step: the request says what it wants
             state.update(sure)
@@ -101,7 +103,7 @@ class IntentAgent(BaseAgent):
         return [{'role': 'system', 'content': SYSTEM},
                 {'role': 'user', 'content': str(state.get('query', ''))}]
 
-    def _evaluate_output(self, response, state, ctx):
+    def _evaluate_output(self, response: Any, state: InvestigationState, ctx: RequestContext) -> float:
         """Accept the model output only if it is valid; 0.0 sends the request to _fallback."""
         text = (response or {}).get('text', '') if isinstance(response, dict) else str(response or '')
         try:
@@ -130,12 +132,12 @@ class IntentAgent(BaseAgent):
         state.update({k: v for k, v in data.items() if v is not None})
         return 1.0
 
-    def _fallback(self, state, ctx):
+    def _fallback(self, state: InvestigationState, ctx: RequestContext) -> Dict[str, Any]:
         state.update(rule_intent(str(state.get('query', ''))))
         state['degraded'] = True
         return {'text': json.dumps({'intent': state['intent']}), 'degraded': True}
 
-    def _handle_error(self, error, state, ctx):
+    def _handle_error(self, error: Exception, state: InvestigationState, ctx: RequestContext) -> None:
         """The model failed (quota, timeout, refusal): classify with the rules instead (degraded)."""
         logging.warning(f'[IntentAgent] model unavailable, rules used: {error}')
         state.setdefault('model_errors', []).append(str(error))

@@ -3,6 +3,11 @@
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
 ## 31 December 2026
+### Changed
+- The run state is typed (`InvestigationState`), and the agent and workflow hooks have complete types. `Conversations.route` takes one `TurnRequest`; parameters with single-letter or generic names are renamed in the agents, `services/evidence.py` and `services/stores.py`. No behaviour, stored key, field, API or event changed.
+- The `aidlc-verify` workflow moves to A2C v1.22.1, so the gate now checks changed Python functions against `coding_convention.toml` (`warn`). The other AI-DLC workflows are unchanged.
+- A test covers the three returns of the bank line check that had none.
+
 ### Added
 - [Requirements](docs/requirements/REQUIREMENTS.md) (draft: use cases, business rules, acceptance criteria), [`specs/`](specs/README.md) linking them and the invariants to code and tests, `tools/validate_specs.py` and the `specs-ci` workflow. They describe the service as it is. The design document's invariants I1 to I7 are now written I-1 to I-7.
 - `genai-assistant-service/coding_convention.toml` (`e2a-default`, `warn`), a root `AGENTS.md` and `CLAUDE.md`, and the [coding standard](https://github.com/subhamviky/e2a-framework/blob/main/docs/coding-standard.md) in the README and design document. No service code changed, and nothing is checked against the convention yet.

@@ -6,23 +6,26 @@ settlement: it must still be COMPLETED. _act posts the adjustment through io_mod
 workflow's idempotency key, so a retried or replayed approval never posts twice; the tool reads
 the ledger back. The receipt (outcome, adjustment id, read-back) is kept in the run's state."""
 import logging
+from typing import Any, Dict, List
 
-from e2a import BaseAgent, PhysicalOutcome
+from e2a import BaseAgent, ModifyAccess, PhysicalOutcome, ReadAccess, RequestContext
+
+from ..workflow.state import InvestigationState
 
 
 class ExecutionAgent(BaseAgent):
     agent_name = 'ExecutionAgent'
 
-    def _prepare(self, state, ctx, io_read):
+    def _prepare(self, state: InvestigationState, ctx: RequestContext, io_read: ReadAccess) -> None:
         """Read the facts this agent needs (replay-safe reads; no side effects)."""
         proposal = state['proposal']
         current = io_read.call('get_settlement', {'settlement_id': proposal['settlement_id']})
         state['settlement_now'] = (current.get('body') or {}) if current.get('physical_success') else None
 
-    def _build_messages(self, state, ctx):
+    def _build_messages(self, state: InvestigationState, ctx: RequestContext) -> None:
         return None                      # deterministic: no model step
 
-    def _act(self, state, ctx, io_modify):
+    def _act(self, state: InvestigationState, ctx: RequestContext, io_modify: ModifyAccess) -> List[PhysicalOutcome]:
         """Material effects, only after the approval: the call carries the idempotency key and returns a
         typed outcome (COMMITTED / NOT_COMMITTED / UNKNOWN)."""
         proposal, now = state['proposal'], state.get('settlement_now')
@@ -44,12 +47,13 @@ class ExecutionAgent(BaseAgent):
         return [outcome]
 
     @staticmethod
-    def _reference(state, ctx):
+    def _reference(state: InvestigationState, ctx: RequestContext) -> str:
         """The ledger reference names the bank line, so reconciliation can tie the adjustment to its exception."""
         line = state.get('line_id')
         return (f'genai:{line}:{ctx.idempotency_key}' if line else f'genai-{ctx.idempotency_key}')[:100]
 
-    def _close_exception(self, state, ctx, io_modify, body):
+    def _close_exception(self, state: InvestigationState, ctx: RequestContext, io_modify: ModifyAccess,
+                         ledger_answer: Dict[str, Any]) -> None:
         """After the ledger shows the adjustment, ask reconciliation to close the exception. Reconciliation
         reads the ledger itself and decides; a refusal or an outage leaves the exception open and is
         reported in the receipt (the posting stands, it is never undone here)."""
@@ -58,12 +62,12 @@ class ExecutionAgent(BaseAgent):
             return
         closed = io_modify.call('resolve_exception', {
             'line_id': line, 'json': {'settlement_id': state['proposal']['settlement_id'],
-                                      'adjustment_id': body.get('adjustmentId')}},
+                                      'adjustment_id': ledger_answer.get('adjustmentId')}},
             idempotency_key=ctx.idempotency_key)
         resolved = closed.get('body') or {}
         receipt['exception'] = {'line_id': line, 'closed': bool(closed.get('physical_success')),
                                 'status': resolved.get('status'), 'detail': resolved.get('detail') or resolved.get('error')}
 
-    def _handle_error(self, error, state, ctx):
+    def _handle_error(self, error: Exception, state: InvestigationState, ctx: RequestContext) -> None:
         logging.error(f'[ExecutionAgent] {error}')
         state.setdefault('errors', []).append(str(error))
