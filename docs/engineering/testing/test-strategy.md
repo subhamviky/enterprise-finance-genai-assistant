@@ -15,6 +15,7 @@
 | Layer | What it proves | Where | Runs |
 |---|---|---|---|
 | Unit and contract | agents' accept/refuse rules, policy checks, stores (compare-and-set, expiry with a clock), tools' argument validation, generated contract and workflow tests | `tests/test_*.py` | every push, locally and in CI |
+| Stored contracts | record keys, field names, the idempotency key, fingerprint and ledger reference written out as literals; an approval stored by an earlier version is decided once | `test_stored_contracts.py` | every push |
 | Journeys | investigate, explain (settlement and order), propose and approve, replay, against stand-ins of the four systems | `test_journeys.py`, `test_workflow.py` | every push |
 | Failure matrix | model unavailable (429/503), fenced or unreadable replies, replayed and concurrent approvals post once, settlement outage, reconciliation outage, changed settlement, wrong candidate, ambiguity | `test_failure_matrix.py`, `test_approval_recovery.py` | every push |
 | Adversarial | 45 cases: injection phrasings, oversize and malformed input, a model drafting hostile adjustments (negative, NaN, wrong currency, wrong settlement, over the limit), instructions hidden in records and documents, hostile callers | `test_adversarial.py`, `test_safety.py` | every push |

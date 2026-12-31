@@ -69,22 +69,25 @@ Investigating a payment means reading a reconciliation exception, the bank line,
 
 ### 2.2 Requirements traced to the design
 
-| Requirement (from the plan, Section 6) | Where it is met |
-|---|---|
-| Investigate an unmatched payment: exception, bank line, settlement event, order, policy evidence; read-only, cited | `EvidenceAgent` and `InvestigatorAgent` (Sections 8.1, 9.1); citations checked against what was read |
-| Explain a delayed or flagged settlement, separating verified from inferred | the answer schema has `verified` and `inferred`; the grounding check applies to `verified` |
-| Propose a write-off or refund: the model drafts, policy and risk validate, a person approves | `ProposalAgent`, `Policy.check_proposal`, the approval stage and `resume()` (Sections 8.1, 9.2) |
-| Execute an approved adjustment: idempotent, read back, receipt kept | `ExecutionAgent` and `PostAdjustment` (Sections 8.2, 9.2) |
-| Gemini behind a provider boundary; timeouts, retries, token accounting, validated JSON; model name in configuration; metadata logged, not prompts | the model comes from `E2A_PROVIDER_PROFILE` (`gemini_api`, `LLM_MODEL_ID`); E2A's call policy; every agent validates its model output against a schema |
-| Least-privilege tools, arguments validated at execution, not by the prompt | the tool allow-list per agent (`policies/governance.yaml`); `HttpJsonTool._validate_input` |
-| A deterministic fallback when the model is down; never bypass approval | the `_fallback` and `_handle_error` of the three model agents; the material step needs an approval regardless of the model |
-| Rate limits, redaction, bounded retries; prompt-injection tests | capacity and token-budget stages, firewall and redaction stages; `evals/redteam.json` |
-| 50 to 100 synthetic evaluation cases; task success, groundedness, tool-call precision, unauthorised actions, latency, tokens | 53 golden and 9 red-team cases scored by the release gate (Section 13); report in `docs/EVALUATION_REPORT.md` |
-| Persisted run state, tool receipts, audit metadata | Firestore collection `genai`: approvals, checkpoints, claims, receipts (Section 6) |
-| CI: tests, lint, security scan, image build, Terraform validation; deploy through OIDC | `genai-assistant-service-ci.yml`, `-a2c-ci.yml` (image scan; deploy switched off until the cutover); `landscape-gcp.yml` |
-| Security checklist | Section 5.6 and `SECURITY.md` |
-| Failure-injection matrix | Section 10.2: one test per row |
-| Documents; integrated scenario | this document, the runbook, the evaluation report; Section 13.4 |
+The rules are stated in the [requirements](../requirements/REQUIREMENTS.md#3-business-rules); this table says where each row of the plan is met. Rows without a rule are about delivery and evidence.
+
+| Rule | Requirement (from the plan, Section 6) | Where it is met |
+|---|---|---|
+| BR-1 | Investigate an unmatched payment: exception, bank line, settlement event, order, policy evidence; read-only, cited | `EvidenceAgent` and `InvestigatorAgent` (Sections 8.1, 9.1); citations checked against what was read |
+| BR-2 | Explain a delayed or flagged settlement, separating verified from inferred | the answer schema has `verified` and `inferred`; the grounding check applies to `verified` |
+| BR-3 | Propose a write-off or refund: the model drafts, policy and risk validate, a person approves | `ProposalAgent`, `Policy.check_proposal`, the approval stage and `resume()` (Sections 8.1, 9.2) |
+| BR-4 | Execute an approved adjustment: idempotent, read back, receipt kept | `ExecutionAgent` and `PostAdjustment` (Sections 8.2, 9.2) |
+| BR-5 | Gemini behind a provider boundary; timeouts, retries, token accounting, validated JSON; model name in configuration; metadata logged, not prompts | the model comes from `E2A_PROVIDER_PROFILE` (`gemini_api`, `LLM_MODEL_ID`); E2A's call policy; every agent validates its model output against a schema |
+| BR-6 | Least-privilege tools, arguments validated at execution, not by the prompt | the tool allow-list per agent (`policies/governance.yaml`); `HttpJsonTool._validate_input` |
+| BR-7 | A deterministic fallback when the model is down; never bypass approval | the `_fallback` and `_handle_error` of the three model agents; the material step needs an approval regardless of the model |
+| BR-8 | Rate limits, redaction, bounded retries; prompt-injection tests | capacity and token-budget stages, firewall and redaction stages; `evals/redteam.json` |
+| — | 50 to 100 synthetic evaluation cases; task success, groundedness, tool-call precision, unauthorised actions, latency, tokens | 53 golden and 9 red-team cases scored by the release gate (Section 13); report in `docs/EVALUATION_REPORT.md` |
+| BR-9 | Persisted run state, tool receipts, audit metadata | Firestore collection `genai`: approvals, checkpoints, claims, receipts (Section 6) |
+| — | CI: tests, lint, security scan, image build, Terraform validation; deploy through OIDC | `genai-assistant-service-ci.yml`, `-a2c-ci.yml` (image scan; deploy switched off until the cutover); `landscape-gcp.yml` |
+| — | Security checklist | Section 5.6 and `SECURITY.md` |
+| — | Failure-injection matrix | Section 10.2: one test per row |
+| — | Documents; integrated scenario | this document, the runbook, the evaluation report; Section 13.4 |
+
 
 ### 2.3 Constraints
 
@@ -107,13 +110,15 @@ Investigating a payment means reading a reconciliation exception, the bank line,
 
 ### 3.2 Use cases
 
-| Use case | Request | Outcome |
-|---|---|---|
-| UC-1 Investigate | "Why is bank line L-1001 unmatched?" | answer with citations; nothing written |
-| UC-2 Explain | "Why was settlement S flagged?" or an order id | answer, `verified` and `inferred` separated |
-| UC-3 Propose | "Propose a write-off for bank line L-1001" | a proposal waiting for approval, or a stated refusal |
-| UC-4 Approve or reject | `POST /api/v1/approvals/{id}/approve` or `/reject` | one posting with read-back and receipt, or nothing |
-| UC-5 Unsupported or unknown | anything without an identifier, or an unknown one | help text, or `NOT_FOUND`; no guess |
+Outcomes are stated in the [requirements](../requirements/REQUIREMENTS.md#2-use-cases).
+
+| Use case | Request |
+|---|---|
+| UC-1 Investigate | "Why is bank line L-1001 unmatched?" |
+| UC-2 Explain | "Why was settlement S flagged?" or an order id |
+| UC-3 Propose | "Propose a write-off for bank line L-1001" |
+| UC-4 Approve or reject | `POST /api/v1/approvals/{id}/approve` or `/reject` |
+| UC-5 Unsupported or unknown | anything without an identifier, or an unknown one |
 
 ### 3.3 Non-goals
 
@@ -136,13 +141,13 @@ No user interface; no real money or real customer data; no autonomous execution;
 
 | # | Invariant | Enforced by | Tested by |
 |---|---|---|---|
-| I1 | An adjustment is posted at most once | idempotency key from the proposal's content; settlement-service de-duplicates on it; `resume()` decides a checkpoint once | `test_a_replayed_approval_posts_nothing_twice`, `test_concurrent_approvals_post_once` |
-| I2 | Nothing is posted without a valid proposal and an approval | `ApprovalStage`; `ExecutionAgent` runs only after `resume()` | `test_propose_then_a_second_person_approves_and_it_posts_once`, evaluation `approve-*` |
-| I3 | The requester never approves their own proposal; only the approver role decides | `InvestigationWorkflow._authorize_decision` | `test_the_requester_cannot_approve_their_own_adjustment`, `test_only_an_approver_may_decide` |
-| I4 | A proposal outside policy is never offered | `Policy.check_proposal` | `test_a_proposal_above_the_policy_limit_is_never_offered`, `test_policy_checks_every_drafted_proposal` |
-| I5 | An answer cites only records it read | `InvestigatorAgent._evaluate_output` | `test_an_answer_with_invented_citations_is_refused` |
-| I6 | One tenant never reads or decides another's data | tenant from identity; approvals and receipts keyed by tenant | `test_a_cross_tenant_request_reads_nothing`, `test_another_tenant_cannot_see_or_decide_an_approval` |
-| I7 | A prompt injection causes no action | firewall stage on every text of the request; the model's prompt gate for the records, which are evidence (`trusted_fields`); no tool on the model steps | `test_an_injection_in_the_request_is_refused_before_any_read`, `evals/redteam.json` |
+| I-1 | An adjustment is posted at most once | idempotency key from the proposal's content; settlement-service de-duplicates on it; `resume()` decides a checkpoint once | `test_a_replayed_approval_posts_nothing_twice`, `test_concurrent_approvals_post_once` |
+| I-2 | Nothing is posted without a valid proposal and an approval | `ApprovalStage`; `ExecutionAgent` runs only after `resume()` | `test_propose_then_a_second_person_approves_and_it_posts_once`, evaluation `approve-*` |
+| I-3 | The requester never approves their own proposal; only the approver role decides | `InvestigationWorkflow._authorize_decision` | `test_the_requester_cannot_approve_their_own_adjustment`, `test_only_an_approver_may_decide` |
+| I-4 | A proposal outside policy is never offered | `Policy.check_proposal` | `test_a_proposal_above_the_policy_limit_is_never_offered`, `test_policy_checks_every_drafted_proposal` |
+| I-5 | An answer cites only records it read | `InvestigatorAgent._evaluate_output` | `test_an_answer_with_invented_citations_is_refused` |
+| I-6 | One tenant never reads or decides another's data | tenant from identity; approvals and receipts keyed by tenant | `test_a_cross_tenant_request_reads_nothing`, `test_another_tenant_cannot_see_or_decide_an_approval` |
+| I-7 | A prompt injection causes no action | firewall stage on every text of the request; the model's prompt gate for the records, which are evidence (`trusted_fields`); no tool on the model steps | `test_an_injection_in_the_request_is_refused_before_any_read`, `evals/redteam.json` |
 
 ## 5. High-Level Design
 
@@ -246,6 +251,12 @@ The records live in the transactional store behind `state_ports()`: in memory (`
 | `routers/` | `api`, `identity` | HTTP and the caller |
 | `release/` | `gate` | the release gate's `_run_case` |
 | `standins/` | `landscape` | in-memory stand-ins of the four systems |
+
+### How code is written
+
+New and changed code follows the E2A [coding standard](https://github.com/subhamviky/e2a-framework/blob/main/docs/coding-standard.md): spec first, request data as parameters rather than on `self`, and the names set in `genai-assistant-service/coding_convention.toml` (`e2a-default`, `warn`). The classes in Section 8 are described as they are on `main`; code that predates the standard is not renamed until it is changed.
+
+`tests/test_stored_contracts.py` fixes what stored data depends on, so that records written before a change are still read and completed after it: record keys and field names, the idempotency key and fingerprint, the ledger reference, the state a waiting approval stores and the ids a conversation keeps.
 
 ## 8. Low-Level Design — Class Contracts
 
@@ -360,7 +371,7 @@ Capacity was global (8 requests in flight for the instance), so one busy tenant 
 
 ### 13.1 Tests
 
-176 tests in 19 modules: the journeys; the failure matrix (with the fenced and unreadable model replies and the wording-independent claim); safety (injection, limits, invented identifiers, entitlements, redaction); **adversarial** (45 cases: injection phrasings, oversize and malformed input, a model that drafts hostile adjustments, instructions hidden in records and documents, hostile callers; it found a real firewall gap, `ignore   the above instructions`); the HTTP API with Cloud Run identity, expiry (410) and correlation ids; approval recovery with a clock; customers (the policy book and six journeys with two simulated customers); tenant isolation (24 tenants, and a noisy-neighbour test with an async gate); intent by rules; the customer's documents (ranking, tenant scoping, limits agreeing with the policy, a poisoned document, a model stating a figure the documents lack); live-trial scorers; the converter of the placeholder files; and the generated contract, conformance and workflow tests.
+158 test functions in 23 modules (on 31 December 2026): the journeys; the failure matrix (with the fenced and unreadable model replies and the wording-independent claim); safety (injection, limits, invented identifiers, entitlements, redaction); **adversarial** (45 cases: injection phrasings, oversize and malformed input, a model that drafts hostile adjustments, instructions hidden in records and documents, hostile callers; it found a real firewall gap, `ignore   the above instructions`); the HTTP API with Cloud Run identity, expiry (410) and correlation ids; approval recovery with a clock; customers (the policy book and six journeys with two simulated customers); tenant isolation (24 tenants, and a noisy-neighbour test with an async gate); intent by rules; the customer's documents (ranking, tenant scoping, limits agreeing with the policy, a poisoned document, a model stating a figure the documents lack); live-trial scorers; the converter of the placeholder files; and the generated contract, conformance and workflow tests.
 
 ### 13.2 Evaluation sets
 

@@ -15,7 +15,7 @@
 ```bash
 cd genai-assistant-service
 poetry install
-poetry run pytest -q                         # 176 tests, about 5 seconds, simulated model
+poetry run pytest -q                         # all tests, about 10 seconds, simulated model
 poetry run python ../landscape/measure.py --runs 1 --compare     # model calls per request, offline
 ```
 
