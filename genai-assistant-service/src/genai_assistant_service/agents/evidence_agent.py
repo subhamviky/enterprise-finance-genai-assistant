@@ -8,11 +8,13 @@ identifier (services/evidence.py). A system that does not answer is recorded as 
 guessed. No model step."""
 import logging
 from decimal import Decimal
+from typing import Any, Dict
 
-from e2a import BaseAgent
+from e2a import BaseAgent, ReadAccess, RequestContext
 
 from ..services import documents
 from ..services.evidence import item, money
+from ..workflow.state import InvestigationState
 
 MAX_SETTLEMENTS = 3
 
@@ -20,7 +22,7 @@ MAX_SETTLEMENTS = 3
 class EvidenceAgent(BaseAgent):
     agent_name = 'EvidenceAgent'
 
-    def _prepare(self, state, ctx, io_read):
+    def _prepare(self, state: InvestigationState, ctx: RequestContext, io_read: ReadAccess) -> None:
         """Read the facts this agent needs (replay-safe reads; no side effects)."""
         evidence, gaps, settlements = [], [], []
         if state.get('intent') == 'POLICY':      # a question about the rules: the customer's own documents
@@ -88,18 +90,18 @@ class EvidenceAgent(BaseAgent):
                                 if e['source'] == 'settlement' and e['data'].get('settlementId')}
 
     @staticmethod
-    def _case_text(c):
-        text = f"Bank line {c['line_id']} is {c['kind']} ({c.get('status', 'OPEN')}): {c.get('detail')}"
-        if c.get('candidates'):
+    def _case_text(exception_case: Dict[str, Any]) -> str:
+        text = f"Bank line {exception_case['line_id']} is {exception_case['kind']} ({exception_case.get('status', 'OPEN')}): {exception_case.get('detail')}"
+        if exception_case.get('candidates'):
             text += '; candidate settlements ' + ', '.join(
-                f"{o['settlement_id']} ({money(o['amount'])} {o['currency']})" for o in c['candidates'])
-        if c.get('proposal'):
-            p = c['proposal']
+                f"{o['settlement_id']} ({money(o['amount'])} {o['currency']})" for o in exception_case['candidates'])
+        if exception_case.get('proposal'):
+            p = exception_case['proposal']
             text += f"; reconciliation proposes {p.get('action')}" + (f": {p['rationale']}" if p.get('rationale') else '')
         return text
 
     @staticmethod
-    def _line_text(line, case):
+    def _line_text(line: Dict[str, Any], case: Dict[str, Any]) -> str:
         """What was paid, and the difference to the nearest open item (arithmetic on the two records)."""
         text = (f"Bank statement line {line['line_id']}: {money(line['amount'])} {line['currency']} from "
                 f"{line.get('counterparty_account')}, status {line.get('status')}"
@@ -114,25 +116,25 @@ class EvidenceAgent(BaseAgent):
         return text
 
     @staticmethod
-    def _order_text(o):
-        return (f"Order {o['order_id']} is {o['status']}: {o['quantity']} x {o['sku']} for {o['customer_id']}, "
-                f"{money(o['amount'])} {o['currency']}" + (f", settlement {o['settlement_id']}" if o.get('settlement_id') else '')
-                + (f", reason: {o['reason']}" if o.get('reason') else ''))
+    def _order_text(order: Dict[str, Any]) -> str:
+        return (f"Order {order['order_id']} is {order['status']}: {order['quantity']} x {order['sku']} for {order['customer_id']}, "
+                f"{money(order['amount'])} {order['currency']}" + (f", settlement {order['settlement_id']}" if order.get('settlement_id') else '')
+                + (f", reason: {order['reason']}" if order.get('reason') else ''))
 
     @staticmethod
-    def _settlement_text(s):
-        return (f"Settlement {s['settlementId']} is {s['status']}: {money(s['amount'])} {s['currency']} from "
-                f"{s['payerAccount']} to {s['payeeAccount']}" + (f", reason: {s['reason']}" if s.get('reason') else ''))
+    def _settlement_text(settlement: Dict[str, Any]) -> str:
+        return (f"Settlement {settlement['settlementId']} is {settlement['status']}: {money(settlement['amount'])} {settlement['currency']} from "
+                f"{settlement['payerAccount']} to {settlement['payeeAccount']}" + (f", reason: {settlement['reason']}" if settlement.get('reason') else ''))
 
     @staticmethod
-    def _finding_text(f):
-        hits = ', '.join(h.get('rule', '') for h in f.get('rule_hits') or []) or 'no rule hits'
-        return (f"Audit finding for event {f['event_id']} ({f['event_type']}): {f['verdict']}, risk "
-                f"{f['risk_band']}; {hits}" + (f"; {f['explanation']}" if f.get('explanation') else ''))
+    def _finding_text(finding: Dict[str, Any]) -> str:
+        hits = ', '.join(h.get('rule', '') for h in finding.get('rule_hits') or []) or 'no rule hits'
+        return (f"Audit finding for event {finding['event_id']} ({finding['event_type']}): {finding['verdict']}, risk "
+                f"{finding['risk_band']}; {hits}" + (f"; {finding['explanation']}" if finding.get('explanation') else ''))
 
-    def _build_messages(self, state, ctx):
+    def _build_messages(self, state: InvestigationState, ctx: RequestContext) -> None:
         return None                      # deterministic: no model step
 
-    def _handle_error(self, error, state, ctx):
+    def _handle_error(self, error: Exception, state: InvestigationState, ctx: RequestContext) -> None:
         logging.error(f'[EvidenceAgent] {error}')
         state.setdefault('errors', []).append(str(error))

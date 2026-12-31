@@ -13,8 +13,9 @@ import hashlib
 import json
 from decimal import Decimal
 import logging
+from typing import Any, Dict
 
-from e2a import BaseWorkflow, ResumeRefused, Route, Step, Steps
+from e2a import BaseWorkflow, RequestContext, ResumeRefused, Route, Step, Steps
 
 from ..agents.evidence_agent import EvidenceAgent
 from ..agents.execution_agent import ExecutionAgent
@@ -23,6 +24,7 @@ from ..agents.investigator_agent import InvestigatorAgent
 from ..agents.proposal_agent import ProposalAgent
 from ..services.governance import actionable
 from ..services.policy import PolicyBook
+from .state import InvestigationState
 
 
 class InvestigationWorkflow(BaseWorkflow):
@@ -35,7 +37,7 @@ class InvestigationWorkflow(BaseWorkflow):
         self.agents = agents
 
     @staticmethod
-    def _stop_after_read(state):
+    def _stop_after_read(state: InvestigationState) -> bool:
         if state.get("conversation_read_only") and state.get("intent") == "PROPOSE":
             state["conversation_blocked"] = True
             return True
@@ -56,7 +58,7 @@ class InvestigationWorkflow(BaseWorkflow):
                 return True
         return not state.get("evidence")
 
-    def _build_workflow(self, ctx):
+    def _build_workflow(self, ctx: RequestContext) -> Steps:
         a = self.agents
         return Steps(
             Step('route', a['IntentAgent'], stop_if=lambda s: s.get('intent', 'UNSUPPORTED') == 'UNSUPPORTED'),
@@ -68,24 +70,24 @@ class InvestigationWorkflow(BaseWorkflow):
         )
 
     @staticmethod
-    def _proposal_content(state) -> str:
+    def _proposal_content(state: InvestigationState) -> str:
         # what is proposed, not how the model worded it: the free-text reason differs from one model call to the
         # next, and a different reason must not make the same write-off a second, postable proposal (live finding)
         proposal = {k: v for k, v in (state.get('proposal') or {}).items() if k != 'reason'}
         return json.dumps({'tenant': state.get('tenant_id'), 'user': state.get('user_id'),
                            'line': state.get('line_id'), 'proposal': proposal}, sort_keys=True)
 
-    def _generate_idempotency_key(self, state, ctx) -> str:
+    def _generate_idempotency_key(self, state: InvestigationState, ctx: RequestContext) -> str:
         """Without a client Idempotency-Key, the same proposal by the same person is one adjustment."""
         return 'genai-' + hashlib.sha256(self._proposal_content(state).encode()).hexdigest()[:32]
 
-    def _requires_idempotency_claim(self, state, ctx) -> bool:
+    def _requires_idempotency_claim(self, state: InvestigationState, ctx: RequestContext) -> bool:
         return actionable(state)
 
-    def _request_fingerprint(self, state, ctx) -> str:
+    def _request_fingerprint(self, state: InvestigationState, ctx: RequestContext) -> str:
         return hashlib.sha256(self._proposal_content(state).encode()).hexdigest()
 
-    def _authorize_decision(self, checkpoint, decision, ctx) -> bool:
+    def _authorize_decision(self, checkpoint: Dict[str, Any], decision: Dict[str, Any], ctx: RequestContext) -> bool:
         """Only an approver decides, and never on their own request (four eyes)."""
         policy = self.book.for_tenant(checkpoint.get('tenant_id'))       # the customer's approver role
         if decision.get('role') != policy.approver_role:
@@ -96,7 +98,7 @@ class InvestigationWorkflow(BaseWorkflow):
                                 code='DECIDER_REFUSED')
         return True
 
-    def _handle_error(self, error, state, ctx):
+    def _handle_error(self, error: Exception, state: InvestigationState, ctx: RequestContext) -> None:
         logging.error(f"[InvestigationWorkflow] {error}")
         state["status"] = "FAILED"
         state.setdefault("errors", []).append(str(error))

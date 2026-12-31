@@ -21,9 +21,9 @@ class ApprovalStore(BaseCheckpointStore):
         self._db, self._clock = db, clock
         self._ttl = ttl_seconds if callable(ttl_seconds) else (lambda tenant: ttl_seconds)
 
-    def _due(self, raw: Dict) -> bool:
-        created, ttl = raw["approval"].get("created_at"), self._ttl(raw["approval"]["tenant_id"])
-        return (ttl is not None and raw["approval"]["status"] == "PENDING" and created is not None
+    def _due(self, stored_row: Dict) -> bool:
+        created, ttl = stored_row["approval"].get("created_at"), self._ttl(stored_row["approval"]["tenant_id"])
+        return (ttl is not None and stored_row["approval"]["status"] == "PENDING" and created is not None
                 and self._clock() - created > ttl)
 
     def _expire_if_due(self, key: str) -> Optional[Dict]:

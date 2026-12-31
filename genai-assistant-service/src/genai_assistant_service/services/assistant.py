@@ -15,7 +15,7 @@ import logging
 import os
 import sys
 import threading
-from typing import Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from e2a import CapacityRefusal, ResumeRefused, resolve_config
 
@@ -28,6 +28,9 @@ from .state import state_ports
 from .policy import PolicyBook
 from .stores import ApprovalStore
 from .validation import ServiceValidation
+
+if TYPE_CHECKING:
+    from ..workflow.state import InvestigationState
 
 HELP = ("I investigate unmatched bank lines, explain delayed or flagged settlements and propose write-offs or "
         "refunds for a second person to approve, and answer questions about your policies (limits, approvals, disputes). "
@@ -109,7 +112,7 @@ class AssistantService:
         return outcome, state
 
     @staticmethod
-    def _record(state, outcome) -> None:
+    def _record(state: "InvestigationState", outcome: Dict[str, Any]) -> None:
         """One JSON line per answered request, for the log-based metrics (landscape/observability): how it ended,
         whether the model's help was replaced by the deterministic fallback, how many tokens it used. No question
         text and no user: only counts and labels."""
@@ -194,7 +197,7 @@ class AssistantService:
                 "answer": f"Approval {approval_id} rejected: nothing was posted to the ledger."}
 
     # -------------------------------------------------------------------------- helpers
-    def _decide(self, approval_id, tenant_id, decision) -> Dict:
+    def _decide(self, approval_id: str, tenant_id: str, decision: Dict[str, Any]) -> "InvestigationState":
         try:
             with self._admit(tenant_id), self.governance.limiter.slot(), governing(tenant_id):
                 return self.workflow.resume(approval_id, decision, self.config, tenant_id=tenant_id)
@@ -207,7 +210,7 @@ class AssistantService:
                               "make the request again") from refused
             raise Forbidden(refused.reason) from refused
 
-    def _answer(self, state, status, text, **fields) -> Dict[str, Any]:
+    def _answer(self, state: "InvestigationState", status: str, text: str, **fields: Any) -> Dict[str, Any]:
         redacted = self.governance.redact_response(state, {"text": text}, self.config)["text"]
         return {"status": status, "intent": state.get("intent"), "answer": redacted,
                 "correlation_id": state.get("correlation_id"), **fields}
@@ -220,7 +223,7 @@ class AssistantService:
         return (f" Exception {e['line_id']} is {e.get('status') or 'closed'}." if e["closed"] else
                 f" Exception {e['line_id']} was not closed ({e.get('detail') or 'reconciliation did not confirm'}); it stays open.")
 
-    def _outcome(self, state) -> Dict[str, Any]:
+    def _outcome(self, state: "InvestigationState") -> Dict[str, Any]:
         refusal = state.get("refusal")
         if refusal:                                       # a typed governance refusal
             if refusal["code"] == "ENTITLEMENT":

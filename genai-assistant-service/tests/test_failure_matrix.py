@@ -319,3 +319,18 @@ def test_the_proposal_prompt_tells_the_model_which_settlement_was_named():
     assert "draft for that settlement only" in named[0]["content"]
     plain = agent._build_messages({"query": "Propose a write-off for bank line L-1", "evidence": []}, None)
     assert "names settlement" not in plain[1]["content"]
+
+
+def test_the_bank_line_check_returns_not_covered_above():
+    """No adjustment to check, an amount that cannot be compared, and a refund that is not the overpayment."""
+    from genai_assistant_service.services.policy import Policy
+    line = {"line_id": "L-1", "amount": "1012.50"}
+    case = {"candidates": [{"settlement_id": "S-A"}]}
+    paid_for = {"amount": "1000.00"}
+    check = Policy.check_against_bank_line
+    refund = {"action": "REFUND", "settlement_id": "S-A", "amount": "10.00"}
+    assert check({"action": "NONE"}, paid_for, line, case) is None
+    assert check({**refund, "amount": "twelve"}, paid_for, line, case) == \
+        "the bank line, the settlement or the amount cannot be compared"
+    assert check(refund, paid_for, line, case) == \
+        "REFUND of 10.00 does not match the bank line, which is over by 12.50 against that settlement"

@@ -1,8 +1,9 @@
 """Owner-only history. Only verified references survive a turn."""
 import os
 import re
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from uuid import NAMESPACE_URL, uuid4, uuid5
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 from e2a import Identity, TurnAnswer, run_turn
 from e2a.conversation import ConversationConflict, InMemoryConversationStore, WorkflowRef
@@ -17,6 +18,17 @@ STATUS = re.compile(r"(?:(?:what is|what's) (?:the )?)?(?:approval |adjustment )
 
 def reply(status, answer, **extra):
     return dict(status=status, answer=answer, citations=[], **extra), ()
+
+
+@dataclass(frozen=True)
+class TurnRequest:
+    """One turn to route: who asks what, and the turns that came before."""
+    identity: Identity
+    who: Any                        # the caller: tenant_id, user_id, role
+    text: str
+    messages: Iterable[Any]         # the closed turns (Conversations.entries)
+    correlation_id: Optional[str]
+    dispatch_id: str
 
 
 class Conversations:
@@ -53,7 +65,7 @@ class Conversations:
         self.store.create(identity, cid, participants=frozenset({identity.subject}))
         return dict(conversation_id=cid, version=0)
 
-    def turn(self, who, cid, body, correlation):
+    def turn(self, who: Any, cid: str, body: Any, correlation: Optional[str]) -> Dict[str, Any]:
         """One turn on E2A's run_turn(): it is reserved before any model runs, so two requests, two instances or a
         retry never run it twice. No question or answer text is stored. The store has two entries per turn; the
         public version counts turns."""
@@ -68,9 +80,9 @@ class Conversations:
                 raise ConversationConflict()
             answers = []
 
-            def work(_, key):
-                answer, refs = self.route(identity, who, body.text.strip(), self.entries(who, cid, history),
-                                          correlation, self.dispatch_id(cid, mid))
+            def work(_: Any, key: str) -> TurnAnswer:
+                answer, refs = self.route(TurnRequest(identity, who, body.text.strip(), self.entries(who, cid, history),
+                                                      correlation, self.dispatch_id(cid, mid)))
                 answers.append(answer)
                 workflow = (WorkflowRef(answer["approval_id"], answer["status"])
                             if answer.get("approval_id") else None)
@@ -113,8 +125,10 @@ class Conversations:
                     entry = replace(entry, workflow=WorkflowRef(approval["approval_id"], approval["status"]))
             yield entry
 
-    def route(self, identity, who, text, messages, correlation, dispatch_id):
-        messages = tuple(messages)
+    def route(self, turn_request: TurnRequest) -> Tuple[Dict[str, Any], Tuple[Any, ...]]:
+        identity, who, text = turn_request.identity, turn_request.who, turn_request.text
+        correlation, dispatch_id = turn_request.correlation_id, turn_request.dispatch_id
+        messages = tuple(turn_request.messages)
         service = self.service
         policy = service.book.for_tenant(who.tenant_id)
         if not text or len(text) > policy.max_query_chars or any(re.search(p, text) for p in policy.injection_patterns):

@@ -11,11 +11,17 @@ allow-list, all built from policies/governance.yaml (services/policy.py).
 """
 import contextlib
 import contextvars
+from typing import TYPE_CHECKING, Any
+
+from e2a import RequestContext
 
 from e2a import (ApprovalStage, BaseGovernanceFramework, CapacityStage, FirewallStage, GovernanceRefusal,
                  InflightLimiter, IngressStage, RedactionStage, TokenBudgetStage)
 
 from .policy import Policy, PolicyBook
+
+if TYPE_CHECKING:
+    from ..workflow.state import InvestigationState
 
 _GOVERNING_TENANT = contextvars.ContextVar("governing_tenant", default=None)
 
@@ -47,14 +53,14 @@ class EntitlementStage(IngressStage):
     def __init__(self, policy: Policy) -> None:
         self.policy = policy
 
-    def check(self, state, ctx, messages):
+    def check(self, state: "InvestigationState", ctx: RequestContext, messages: Any) -> "InvestigationState":
         agent = 'ExecutionAgent' if actionable(state) else AGENT_FOR.get(state.get('intent'), 'IntentAgent')
         if state.get('role') not in self.policy.entitlements.get(agent, []):
             raise EntitlementRefusal(f"role '{state.get('role')}' may not use {agent}", self.name)
         return state
 
 
-def actionable(state) -> bool:
+def actionable(state: "InvestigationState") -> bool:
     return state.get('intent') == 'PROPOSE' and (state.get('proposal') or {}).get('action') not in (None, 'NONE')
 
 
