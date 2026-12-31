@@ -2,6 +2,11 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 31 December 2026: the gate will block
+### Changed
+- **From 14 January 2027 the `aidlc-verify` gate fails a pull request** whose changed Python functions miss the coding standard (`enforcement = "block"`). Until then it reports, as before.
+- The gate moves to A2C v1.24.0. `specs-ci` runs on every pull request, so it can be made a required check.
+
 ## 31 December 2026: call signatures
 ### Changed
 - `AssistantService.ask` and `ask_traced` take one `AssistantRequest` (and an optional `ConversationScope`), `Policy.check_against_bank_line` takes a `BankLineCase`, and `DocumentStore.search` takes `max_results`. Code that calls them in Python must change; the HTTP API is the same. Tests changed only in how they call, with every expected value kept.
