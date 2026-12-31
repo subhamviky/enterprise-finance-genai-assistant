@@ -27,7 +27,7 @@ logging.disable(logging.INFO)          # the services log every call; this tool 
 ROOT = Path(__file__).resolve().parents[1] / "genai-assistant-service"
 sys.path.insert(0, str(ROOT / "src"))
 
-from genai_assistant_service.services.assistant import AssistantService      # noqa: E402
+from genai_assistant_service.services.assistant import AssistantRequest, AssistantService      # noqa: E402
 from genai_assistant_service.standins.landscape import Landscape, S_FLAGGED   # noqa: E402
 from genai_assistant_service.tools.catalog import tools                       # noqa: E402
 
@@ -69,9 +69,9 @@ def build():
 
 
 REQUESTS = {
-    "investigate": lambda a: a.ask("Why is bank line L-1001 unmatched?", "acme", *ANA),
-    "explain": lambda a: a.ask(f"Why was settlement {S_FLAGGED} flagged?", "acme", *ANA),
-    "propose+approve": lambda a: a.approve(a.ask("Propose a write-off for bank line L-1001", "acme", *ANA)["approval_id"],
+    "investigate": lambda a: a.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "acme", *ANA)),
+    "explain": lambda a: a.ask(AssistantRequest(f"Why was settlement {S_FLAGGED} flagged?", "acme", *ANA)),
+    "propose+approve": lambda a: a.approve(a.ask(AssistantRequest("Propose a write-off for bank line L-1001", "acme", *ANA))["approval_id"],
                                            "acme", *BO),
 }
 

@@ -1,6 +1,7 @@
 """Read-only R2 integration. The model can select sources, never record IDs or answer text."""
 import re
 from decimal import Decimal, DecimalException
+from typing import Any, Dict
 
 from e2a import RequestContext, TurnBudget
 from e2a_orchestration.adaptive.agents import AdaptiveEvidenceAgent
@@ -20,9 +21,10 @@ class BoundRead:
         self.tool, self.args, self.select = tool, args, select
         self.record = None
 
-    async def execute(self, payload, config, ctx, **kwargs):
+    async def execute(self, payload: Any, config: Dict[str, Any], ctx: RequestContext,
+                      **kwargs: Any) -> Dict[str, Any]:
         if self.tool is None:
-            body = documents.store().search(ctx.tenant_id, self.args, k=1)
+            body = documents.store().search(ctx.tenant_id, self.args, max_results=1)
         else:
             if self.tool.material:
                 raise PermissionError("read only")

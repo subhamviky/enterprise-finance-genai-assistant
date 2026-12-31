@@ -5,7 +5,7 @@ import json
 import pytest
 from e2a_inmemory_adapters import InMemoryIdempotencyStore, InMemoryTransactionalStore
 
-from genai_assistant_service.services.assistant import AssistantService, Forbidden
+from genai_assistant_service.services.assistant import AssistantRequest, AssistantService, Forbidden
 from genai_assistant_service.services.policy import Policy, PolicyBook
 from genai_assistant_service.standins.landscape import Landscape, shared_transports
 from genai_assistant_service.tools.catalog import tools
@@ -80,8 +80,8 @@ ANA_GLOBEX, CARL, DEE = ("ana@globex.example", "analyst"), ("carl@globex.example
 def test_the_same_request_is_decided_by_each_customers_own_rules(two):
     service = two.service()
     big = "Propose a write-off for bank line L-1003"                      # a difference of 300.00
-    acme = service.ask(big, "acme", *ANA_ACME)
-    globex = service.ask(big, "globex", *ANA_GLOBEX)
+    acme = service.ask(AssistantRequest(big, "acme", *ANA_ACME))
+    globex = service.ask(AssistantRequest(big, "globex", *ANA_GLOBEX))
     assert acme["status"] != "AWAITING_APPROVAL" and "policy limit" in acme["answer"]           # Acme's limit is 250.00
     assert globex["status"] == "AWAITING_APPROVAL" and globex["proposal"]["amount"] == "300.00"   # Globex's is 1,000.00
     assert globex["proposal"]["currency"] == "USD" and "2 different controllers" in globex["answer"]
@@ -90,15 +90,15 @@ def test_the_same_request_is_decided_by_each_customers_own_rules(two):
 def test_each_customers_roles_are_its_own(two):
     service = two.service()
     with pytest.raises(Forbidden):                                          # an Acme role means nothing at Globex
-        service.ask("Why is bank line L-1001 unmatched?", "globex", *("ana@acme.example", "investigator"))
+        service.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "globex", *("ana@acme.example", "investigator")))
     with pytest.raises(Forbidden):                                          # and the other way round
-        service.ask("Why is bank line L-1001 unmatched?", "acme", *ANA_GLOBEX)
-    assert service.ask("Why is bank line L-1001 unmatched?", "globex", *ANA_GLOBEX)["status"] == "COMPLETED"
+        service.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "acme", *ANA_GLOBEX))
+    assert service.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "globex", *ANA_GLOBEX))["status"] == "COMPLETED"
 
 
 def test_globex_needs_two_different_controllers_and_acme_one_approver(two):
     service = two.service()
-    pending = service.ask("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX)["approval_id"]
+    pending = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX))["approval_id"]
     with pytest.raises(Forbidden):                                          # the requester, and the wrong role
         service.approve(pending, "globex", *ANA_GLOBEX)
     first = service.approve(pending, "globex", *CARL)
@@ -111,14 +111,14 @@ def test_globex_needs_two_different_controllers_and_acme_one_approver(two):
     assert done["receipt"]["approvers"] == ["carl@globex.example", "dee@globex.example"]
     assert two.globex.posted()[0]["amount"] == "12.50" and two.acme.posted() == []
 
-    mine = service.ask("Propose a write-off for bank line L-1001", "acme", *ANA_ACME)["approval_id"]
+    mine = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "acme", *ANA_ACME))["approval_id"]
     assert service.approve(mine, "acme", *BO_ACME)["status"] == "COMPLETED"      # Acme: one approver is the decision
     assert len(two.acme.posted()) == 1 and len(two.globex.posted()) == 1
 
 
 def test_a_multi_step_approval_survives_a_restart_between_the_approvers(two):
     first = two.service()
-    pending = first.ask("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX)["approval_id"]
+    pending = first.ask(AssistantRequest("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX))["approval_id"]
     first.approve(pending, "globex", *CARL)
     second = two.service()                                                  # a new revision: same state
     assert second.approvals.get("globex", pending)["approvers"] == ["carl@globex.example"]
@@ -130,8 +130,8 @@ def test_a_multi_step_approval_survives_a_restart_between_the_approvers(two):
 
 def test_each_customer_has_its_own_window_to_decide(two):
     service = two.service()
-    acme = service.ask("Propose a write-off for bank line L-1001", "acme", *ANA_ACME)["approval_id"]
-    globex = service.ask("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX)["approval_id"]
+    acme = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "acme", *ANA_ACME))["approval_id"]
+    globex = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX))["approval_id"]
     two.clock["now"] += 30 * 3600                                           # 30 hours: past Acme's 24, inside Globex's 48
     with pytest.raises(Expired):
         service.approve(acme, "acme", *BO_ACME)
@@ -144,7 +144,7 @@ def test_each_customer_has_its_own_window_to_decide(two):
 
 def test_one_customers_approval_cannot_be_decided_in_another_tenant(two):
     service = two.service()
-    pending = service.ask("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX)["approval_id"]
+    pending = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "globex", *ANA_GLOBEX))["approval_id"]
     from genai_assistant_service.services.assistant import NotFound
     with pytest.raises(NotFound):
         service.approve(pending, "acme", *BO_ACME)

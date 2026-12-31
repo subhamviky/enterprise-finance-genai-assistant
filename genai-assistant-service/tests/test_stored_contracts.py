@@ -7,6 +7,7 @@ import pytest
 from genai_assistant_service.services.evidence import reference
 from genai_assistant_service.services.state import state_ports
 from genai_assistant_service.workflow.investigation_workflow import InvestigationWorkflow
+from genai_assistant_service.services.assistant import AssistantRequest
 
 SETTLEMENT = "5e0c3b8a-1f2d-4c6e-9a7b-000000000001"
 PROPOSAL = {"action": "WRITE_OFF", "settlement_id": SETTLEMENT, "amount": "12.50", "currency": "EUR",
@@ -57,7 +58,7 @@ def test_record_keys_fields_claim_and_receipt(stored_assistant, stores, monkeypa
 
     monkeypatch.setattr(rows, "put_if_version", put_if_version)
     monkeypatch.setattr(claims, "claim", claim_recorded)
-    asked = stored_assistant.ask(REQUEST, "acme", "ana@acme.example", "investigator")
+    asked = stored_assistant.ask(AssistantRequest(REQUEST, "acme", "ana@acme.example", "investigator"))
     approval_id = asked["approval_id"]
     waiting = written[f"approval:{approval_id}"][0]
 

@@ -5,7 +5,7 @@ from e2a import NFRViolationError
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ..services.assistant import Expired, Forbidden, NotFound
+from ..services.assistant import AssistantRequest, Expired, Forbidden, NotFound
 from .identity import Caller, caller
 
 router = APIRouter(prefix="/api/v1")
@@ -36,8 +36,8 @@ def _call(fn, *args):
 
 @router.post("/ask")
 def ask(body: Ask, request: Request, who: Caller = Depends(caller), idempotency_key: Optional[str] = Header(None)):
-    return _call(_assistant(request).ask, body.text, who.tenant_id, who.user_id, who.role, idempotency_key,
-                 request.state.correlation_id)
+    return _call(_assistant(request).ask, AssistantRequest(
+        body.text, who.tenant_id, who.user_id, who.role, idempotency_key, request.state.correlation_id))
 
 
 @router.get("/approvals")

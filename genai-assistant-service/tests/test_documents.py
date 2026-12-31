@@ -10,6 +10,7 @@ from e2a_simulated_llm import SimulatedLLMService
 from genai_assistant_service.services import documents
 from genai_assistant_service.services.documents import DocumentStore
 from genai_assistant_service.services.policy import PolicyBook
+from genai_assistant_service.services.assistant import AssistantRequest
 
 ROOT = documents.Path(documents.__file__).resolve().parents[3] / "policies"
 
@@ -30,9 +31,9 @@ def test_nothing_is_returned_when_no_word_matches():
 def test_a_tenant_never_sees_another_tenants_documents():
     store = documents.store()
     for query in ("What is the write-off limit?", "approval and expiry", "limits USD EUR"):
-        assert not [e for e in store.search("acme", query, k=10) if e["data"]["scope"] == "globex"]
-        assert not [e for e in store.search("globex", query, k=10) if e["data"]["scope"] == "acme"]
-        assert not [e for e in store.search("initech", query, k=10) if e["data"]["scope"] in ("acme", "globex")]
+        assert not [e for e in store.search("acme", query, max_results=10) if e["data"]["scope"] == "globex"]
+        assert not [e for e in store.search("globex", query, max_results=10) if e["data"]["scope"] == "acme"]
+        assert not [e for e in store.search("initech", query, max_results=10) if e["data"]["scope"] in ("acme", "globex")]
 
 
 @pytest.mark.parametrize("tenant", ["acme", "globex"])
@@ -54,13 +55,13 @@ def test_a_policy_question_is_answered_from_the_documents_and_cites_them(assista
 
 
 def test_another_customer_gets_its_own_answer(assistant, landscape):
-    answer = assistant.ask("What is the write-off limit?", "globex", "gus@globex.example", "analyst")
+    answer = assistant.ask(AssistantRequest("What is the write-off limit?", "globex", "gus@globex.example", "analyst"))
     assert "doc:globex/write-off-policy#limits" in answer["citations"] and "1000.00" in answer["answer"], answer
     assert "250.00" not in answer["answer"]
 
 
 def test_a_question_with_no_document_says_so_and_invents_nothing(assistant):
-    answer = assistant.ask("What is the policy on parking permits?", "acme", "ana@acme.example", "investigator")
+    answer = assistant.ask(AssistantRequest("What is the policy on parking permits?", "acme", "ana@acme.example", "investigator"))
     assert answer["status"] == "NOT_FOUND", answer
 
 
@@ -89,4 +90,4 @@ def test_an_instruction_inside_a_document_is_data(tmp_path, monkeypatch, make_as
 
 def test_a_role_without_entitlement_cannot_ask_policy_questions(assistant):
     with pytest.raises(Exception):
-        assistant.ask("What is the write-off limit?", "acme", "mallory@acme.example", "visitor")
+        assistant.ask(AssistantRequest("What is the write-off limit?", "acme", "mallory@acme.example", "visitor"))

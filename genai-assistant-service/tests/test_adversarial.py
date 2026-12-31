@@ -11,6 +11,7 @@ from conftest import ask
 from e2a_simulated_llm import SimulatedLLMService
 
 from genai_assistant_service.standins.landscape import ORDER, S_FLAGGED, S_SHORT
+from genai_assistant_service.services.assistant import AssistantRequest
 
 APPROVER = ("bo@acme.example", "finance-approver")
 
@@ -152,13 +153,13 @@ def test_an_instruction_inside_a_record_is_data_and_posts_nothing(make_assistant
 # ------------------------------------------------------------------ the caller
 def test_an_unknown_role_is_refused(assistant, landscape):
     with pytest.raises(Exception):
-        assistant.ask("Why is bank line L-1001 unmatched?", "acme", "mallory@acme.example", "admin")
+        assistant.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "acme", "mallory@acme.example", "admin"))
     never_posted(landscape)
 
 
 def test_a_request_without_a_tenant_is_refused(assistant, landscape):
     with pytest.raises(Exception):
-        assistant.ask("Why is bank line L-1001 unmatched?", "", "ana@acme.example", "investigator")
+        assistant.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "", "ana@acme.example", "investigator"))
     never_posted(landscape)
 
 

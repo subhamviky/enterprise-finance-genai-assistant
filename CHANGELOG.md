@@ -2,6 +2,10 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 31 December 2026: call signatures
+### Changed
+- `AssistantService.ask` and `ask_traced` take one `AssistantRequest` (and an optional `ConversationScope`), `Policy.check_against_bank_line` takes a `BankLineCase`, and `DocumentStore.search` takes `max_results`. Code that calls them in Python must change; the HTTP API is the same. Tests changed only in how they call, with every expected value kept.
+
 ## 31 December 2026
 ### Changed
 - The run state is typed (`InvestigationState`), and the agent and workflow hooks have complete types. `Conversations.route` takes one `TurnRequest`; parameters with single-letter or generic names are renamed in the agents, `services/evidence.py` and `services/stores.py`. No behaviour, stored key, field, API or event changed.

@@ -5,7 +5,7 @@ import threading
 import pytest
 from e2a_inmemory_adapters import InMemoryIdempotencyStore, InMemoryTransactionalStore
 
-from genai_assistant_service.services.assistant import AssistantService, Forbidden, NotFound
+from genai_assistant_service.services.assistant import AssistantRequest, AssistantService, Forbidden, NotFound
 from genai_assistant_service.standins.landscape import Landscape, shared_transports
 from genai_assistant_service.tools.catalog import tools
 
@@ -25,7 +25,7 @@ def many(monkeypatch):
 
 def test_many_tenants_asking_the_same_thing_each_get_their_own_proposal_and_posting(many):
     service, landscapes = many
-    approvals = {t: service.ask("Propose a write-off for bank line L-1001", t, *INV)["approval_id"] for t in TENANTS}
+    approvals = {t: service.ask(AssistantRequest("Propose a write-off for bank line L-1001", t, *INV))["approval_id"] for t in TENANTS}
     assert len(set(approvals.values())) == len(TENANTS)                           # no two tenants share an approval
     for t in TENANTS:
         assert [a["approval_id"] for a in service.approvals.list(t)] == [approvals[t]]     # a tenant lists only its own
@@ -38,7 +38,7 @@ def test_many_tenants_asking_the_same_thing_each_get_their_own_proposal_and_post
 
 def test_a_tenant_cannot_see_or_decide_anothers_approval(many):
     service, landscapes = many
-    mine = service.ask("Propose a write-off for bank line L-1001", "t00", *INV)["approval_id"]
+    mine = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "t00", *INV))["approval_id"]
     assert service.approvals.get("t01", mine) is None
     for other in ("t01", "t23", "unknown-tenant"):
         with pytest.raises(NotFound):
@@ -52,8 +52,8 @@ def test_a_tenant_cannot_see_or_decide_anothers_approval(many):
 def test_the_same_client_idempotency_key_in_two_tenants_is_two_requests(many):
     """A key a client chooses ('retry-7') must not make one tenant receive another's result or conflict with it."""
     service, landscapes = many
-    a = service.ask("Propose a write-off for bank line L-1001", "t00", *INV, idempotency_key="retry-7")
-    b = service.ask("Propose a write-off for bank line L-1001", "t01", *INV, idempotency_key="retry-7")
+    a = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "t00", *INV, idempotency_key="retry-7"))
+    b = service.ask(AssistantRequest("Propose a write-off for bank line L-1001", "t01", *INV, idempotency_key="retry-7"))
     assert a["status"] == b["status"] == "AWAITING_APPROVAL" and a["approval_id"] != b["approval_id"]
     assert service.approve(b["approval_id"], "t01", *APP)["status"] == "COMPLETED"
     assert len(landscapes["t01"].posted()) == 1 and landscapes["t00"].posted() == []
@@ -63,7 +63,7 @@ def test_the_same_client_idempotency_key_in_two_tenants_is_two_requests(many):
 
 def test_a_tenant_never_receives_another_tenants_records(many):
     service, landscapes = many
-    answer = service.ask("Why is bank line L-1001 unmatched?", "t07", *INV)
+    answer = service.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "t07", *INV))
     assert answer["status"] == "COMPLETED"
     assert all(c["tenant"] == "t07" for c in landscapes["t07"].calls)
     assert all(lnd.calls == [] for t, lnd in landscapes.items() if t != "t07")    # no other tenant's system was touched
@@ -106,7 +106,7 @@ def test_a_noisy_tenant_does_not_starve_a_quiet_one(monkeypatch):
 
     def flood():
         try:
-            outcome = service.ask("Why is bank line L-1001 unmatched?", "noisy", *INV)["status"]
+            outcome = service.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "noisy", *INV))["status"]
         except NFRViolationError as refused:
             outcome = "REFUSED"
         with lock:
@@ -117,7 +117,7 @@ def test_a_noisy_tenant_does_not_starve_a_quiet_one(monkeypatch):
     for _ in range(cap):
         assert gate.entered.acquire(timeout=10), "the noisy tenant's admitted requests are in flight"
     # the noisy tenant now holds its share; the quiet tenant is served at once
-    assert service.ask("Why is bank line L-1001 unmatched?", "quiet", *INV)["status"] == "COMPLETED"
+    assert service.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "quiet", *INV))["status"] == "COMPLETED"
     gate.open.set()
     [t.join(20) for t in threads]
     assert results.count("COMPLETED") == cap and results.count("REFUSED") == len(threads) - cap, results
