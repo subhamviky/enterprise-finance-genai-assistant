@@ -3,13 +3,14 @@ import json
 import logging
 from math import ceil
 from time import perf_counter
+from typing import Any, Dict, List, Tuple
 from unittest.mock import patch
 from uuid import uuid4
 
 from genai_assistant_service.routers.conversations import Turn
 from genai_assistant_service.routers.identity import Caller
 from genai_assistant_service.services import documents
-from genai_assistant_service.services.assistant import AssistantService
+from genai_assistant_service.services.assistant import AssistantRequest, AssistantService
 from genai_assistant_service.services.conversations import Conversations
 from genai_assistant_service.standins.landscape import Landscape, S_SHORT
 from genai_assistant_service.tools.catalog import tools
@@ -26,7 +27,7 @@ CASES = [
 ]
 
 
-def run(adaptive):
+def run(adaptive: bool) -> Tuple[List[float], Dict[str, Any]]:
     world = Landscape()
     service = AssistantService(tools=tools(transports=world.transports()))
     if not hasattr(service.llm, "usage_summary"):
@@ -44,7 +45,7 @@ def run(adaptive):
             body = Turn(turn_id=uuid4(), text=question, expected_version=i)
             start = perf_counter()
             result = (chat.turn(owner, cid, body, "benchmark") if adaptive else
-                      service.ask(question, owner.tenant_id, owner.user_id, owner.role))
+                      service.ask(AssistantRequest(question, owner.tenant_id, owner.user_id, owner.role)))
             times.append((perf_counter() - start) * 1000)
             path = [call["path"] for call in world.calls[before:]]
             paths.append(path + ["policy"] * search.call_count)

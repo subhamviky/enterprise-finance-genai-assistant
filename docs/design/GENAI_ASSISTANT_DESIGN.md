@@ -256,7 +256,7 @@ The records live in the transactional store behind `state_ports()`: in memory (`
 
 New and changed code follows the E2A [coding standard](https://github.com/subhamviky/e2a-framework/blob/main/docs/coding-standard.md): spec first, request data as parameters rather than on `self`, and the names set in `genai-assistant-service/coding_convention.toml` (`e2a-default`, `warn`). The classes in Section 8 are described as they are on `main`; code that predates the standard is not renamed until it is changed. The pull request gate reports, without blocking, what a changed Python function misses.
 
-The workflow and its agents pass one state, `InvestigationState` (`workflow/state.py`):
+`AssistantService.ask` and `ask_traced` take one `AssistantRequest`, and a conversation turn adds a `ConversationScope` (`services/assistant.py`). `Policy.check_against_bank_line` takes a `BankLineCase` (`services/policy.py`). The workflow and its agents pass one state, `InvestigationState` (`workflow/state.py`):
 
 | Fields | Set by |
 |---|---|

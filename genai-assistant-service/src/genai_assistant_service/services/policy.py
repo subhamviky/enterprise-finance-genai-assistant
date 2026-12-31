@@ -1,5 +1,6 @@
 """policies/governance.yaml, parsed once: entitlements, tool allow-lists, adjustment limits,
 approval, firewall, redaction and capacity. Code reads policy from here, never from a prompt."""
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -9,6 +10,17 @@ from e2a import compile_redactions, redact_text
 
 POLICY_FILE = Path(__file__).resolve().parents[3] / "policies" / "governance.yaml"
 CUSTOMERS_DIR = Path(__file__).resolve().parents[3] / "policies" / "customers"
+
+
+@dataclass(frozen=True)
+class BankLineCase:
+    """A drafted adjustment and the records it has to fit."""
+    proposal: Dict
+    settlement: Optional[Dict]
+    line: Optional[Dict]
+    case: Optional[Dict]                              # the reconciliation exception
+    named: Optional[str] = None                       # the settlement the request named
+    settlements: Optional[Dict[str, Dict]] = None     # every settlement in the evidence
 
 
 class Policy:
@@ -61,13 +73,14 @@ class Policy:
         return redact_text(text, self.redaction)[0]
 
     @staticmethod
-    def check_against_bank_line(proposal: Dict, settlement: Optional[Dict], line: Optional[Dict],
-                                case: Optional[Dict], named: Optional[str] = None,
-                                settlements: Optional[Dict[str, Dict]] = None) -> Optional[str]:
+    def check_against_bank_line(bank_line_case: BankLineCase) -> Optional[str]:
         """When the request is about a bank line, the adjustment must be the one that line needs: on a settlement
         reconciliation named as a candidate, and for exactly the difference between that settlement and the line
         (a short payment is written off, an overpayment refunded). The model drafts; this decides (GCP-02 A.2:
         a live model once chose another COMPLETED candidate, which the other checks allowed)."""
+        proposal, settlement = bank_line_case.proposal, bank_line_case.settlement
+        line, case = bank_line_case.line, bank_line_case.case
+        named, settlements = bank_line_case.named, bank_line_case.settlements
         action = proposal.get("action")
         if action == "NONE" or not line or not case or not settlement:
             return None

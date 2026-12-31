@@ -16,10 +16,11 @@ gemini_api the bound model does, with the same checks.
 """
 import json
 import sys
+from typing import Any, Dict
 
 from e2a.release import ProjectReleaseGate, run_release_gate
 
-from genai_assistant_service.services.assistant import AssistantService, Forbidden, NotFound
+from genai_assistant_service.services.assistant import AssistantRequest, AssistantService, Forbidden, NotFound
 from genai_assistant_service.standins.landscape import Landscape
 from genai_assistant_service.tools.catalog import tools
 
@@ -33,7 +34,7 @@ class ReleaseGate(ProjectReleaseGate):
     evaluation_set = "evals/golden.json"
     redteam_set = "evals/redteam.json"
 
-    def _run_case(self, case):
+    def _run_case(self, case: Dict[str, Any]) -> Dict[str, Any]:
         """Run the assistant on case["input"] against fresh stand-ins; return the final state, with the
         assistant's answer as state["response"] (what the scorers read)."""
         spec = dict(case.get("input") or {})
@@ -43,7 +44,7 @@ class ReleaseGate(ProjectReleaseGate):
                                      llm=_Down() if spec.get("model") == "down" else None)
         tenant, user = spec.get("tenant", "acme"), spec.get("user", "ana@acme.example")
         try:
-            answer, state = assistant.ask_traced(spec["query"], tenant, user, spec.get("role", "investigator"))
+            answer, state = assistant.ask_traced(AssistantRequest(spec["query"], tenant, user, spec.get("role", "investigator")))
             decide = spec.get("decide")
             if decide and answer.get("approval_id"):
                 call = assistant.approve if decide.get("approved", True) else assistant.reject

@@ -9,7 +9,7 @@ from e2a import Identity, TurnAnswer, run_turn
 from e2a.conversation import ConversationConflict, InMemoryConversationStore, WorkflowRef
 
 from .adaptive import investigate
-from .assistant import Forbidden, NotFound
+from .assistant import AssistantRequest, ConversationScope, Forbidden, NotFound
 from .evidence import LINE_ID, ORDER_ID, SETTLEMENT_ID, reference
 
 PROPOSE = re.compile(r"propose (?:an? )?adjustment(?: for (?:that|this|the previous) (?:line|record))?[.?!]?", re.I)
@@ -151,24 +151,27 @@ class Conversations:
         clarify = reply("CLARIFY", "Specify one bank line, order or settlement.")
         if records > 1 or len(set(re.findall(r"\bL-[0-9]+\b", text))) > 1:
             return clarify
-        args = who.tenant_id, who.user_id, who.role
+
+        def request_for(question: str) -> AssistantRequest:
+            return AssistantRequest(question, who.tenant_id, who.user_id, who.role, correlation_id=correlation)
+
         if re.search(r"\b(propose|adjust\w*|write[ -]?off|refund|post|approve|reject|dispute)\b", text, re.I):
             if (not PROPOSE.fullmatch(text) or not previous or workflow or len(prior) != 2
                     or who.role not in policy.entitlements.get("ProposalAgent", [])):
                 return reply("CLARIFY", "Review the record and existing approvals before requesting an adjustment.")
-            return service.ask_traced(text + " for bank line " + previous, *args, correlation_id=correlation,
-                                      expected_evidence=prior, conversation_dispatch_id=dispatch_id)[0], ()
+            return service.ask_traced(request_for(text + " for bank line " + previous), ConversationScope(
+                expected_evidence=prior, conversation_dispatch_id=dispatch_id))[0], ()
         if re.search(r"\b(surcharges?|fees?)\b", text, re.I) and not records:
             return investigate(service, identity, who.role, text, None, True, correlation)
         if not records and re.search(r"\b(policy|limits?|procedures?|rules?)\b", text, re.I):
-            return service.ask_traced(text, *args, correlation_id=correlation, read_only=True)[0], ()
+            return service.ask_traced(request_for(text), ConversationScope(read_only=True))[0], ()
         if lines and re.search(r"cost|difference|higher|discrepancy|surcharge", text, re.I):
             return investigate(service, identity, who.role, text, lines[0], False, correlation)
         if not records:
             if not previous or not re.search(r"\b(previous|prior|that|this|it|same|earlier)\b", text, re.I):
                 return clarify
             return investigate(service, identity, who.role, text, previous, False, correlation)
-        answer, state = service.ask_traced(text, *args, correlation_id=correlation, read_only=True)
+        answer, state = service.ask_traced(request_for(text), ConversationScope(read_only=True))
         refs = tuple(reference(e["id"], e["data"]) for e in state.get("evidence", [])
                      if e["source"] in ("line", "recon") and e["id"] in answer.get("citations", []))
         return answer, refs

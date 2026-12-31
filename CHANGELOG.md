@@ -5,6 +5,7 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 ## 31 December 2026
 ### Changed
 - The run state is typed (`InvestigationState`), and the agent and workflow hooks have complete types. `Conversations.route` takes one `TurnRequest`; parameters with single-letter or generic names are renamed in the agents, `services/evidence.py` and `services/stores.py`. No behaviour, stored key, field, API or event changed.
+- `AssistantService.ask` and `ask_traced` take one `AssistantRequest` (and an optional `ConversationScope`), `Policy.check_against_bank_line` takes a `BankLineCase`, and `DocumentStore.search` takes `max_results`. Code that calls them in Python must change; the HTTP API is the same. Tests changed only in how they call, with every expected value kept.
 - The `aidlc-verify` workflow moves to A2C v1.22.1, so the gate now checks changed Python functions against `coding_convention.toml` (`warn`). The other AI-DLC workflows are unchanged.
 - A test covers the three returns of the bank line check that had none.
 

@@ -8,8 +8,9 @@ import pytest
 from e2a_simulated_llm import SimulatedLLMService, system_contains
 
 from conftest import ask
-from genai_assistant_service.services.assistant import Forbidden, NotFound
+from genai_assistant_service.services.assistant import AssistantRequest, Forbidden, NotFound
 from genai_assistant_service.standins.landscape import S_SHORT
+from genai_assistant_service.services.policy import BankLineCase
 
 APPROVER = ("bo@acme.example", "finance-approver")
 
@@ -110,7 +111,7 @@ def test_another_tenant_cannot_see_or_decide_an_approval(assistant, landscape):
 
 
 def test_a_cross_tenant_request_reads_nothing(assistant, landscape):
-    answer = assistant.ask("Why is bank line L-1001 unmatched?", "initech", "eve@initech.example", "investigator")
+    answer = assistant.ask(AssistantRequest("Why is bank line L-1001 unmatched?", "initech", "eve@initech.example", "investigator"))
     assert answer["status"] == "NOT_FOUND" and all(c["tenant"] == "initech" for c in landscape.calls)
 
 
@@ -287,12 +288,12 @@ def test_a_write_off_on_the_wrong_candidate_or_amount_is_refused(assistant, land
     short = {"amount": "1000.00"}
     check = Policy.check_against_bank_line
     ok = {"action": "WRITE_OFF", "settlement_id": "S-A", "amount": "12.50"}
-    assert check(ok, short, line, case) is None
-    assert "not a candidate" in check({**ok, "settlement_id": "S-Z"}, short, line, case)
-    assert "does not match" in check(ok, {"amount": "998.00"}, line, case)       # this settlement is short by 10.50
-    assert "does not match" in check({**ok, "amount": "10.00"}, short, line, case)
-    assert check({**ok, "action": "REFUND"}, short, line, case)                    # a short payment is not refunded
-    assert check(ok, short, None, None) is None                                    # a question about a settlement only
+    assert check(BankLineCase(ok, short, line, case)) is None
+    assert "not a candidate" in check(BankLineCase({**ok, "settlement_id": "S-Z"}, short, line, case))
+    assert "does not match" in check(BankLineCase(ok, {"amount": "998.00"}, line, case))       # this settlement is short by 10.50
+    assert "does not match" in check(BankLineCase({**ok, "amount": "10.00"}, short, line, case))
+    assert check(BankLineCase({**ok, "action": "REFUND"}, short, line, case))                    # a short payment is not refunded
+    assert check(BankLineCase(ok, short, None, None)) is None                                    # a question about a settlement only
 
 
 def test_two_equally_fitting_settlements_are_not_guessed_and_a_named_one_is_honoured():
@@ -302,11 +303,11 @@ def test_two_equally_fitting_settlements_are_not_guessed_and_a_named_one_is_hono
     both = {"S-A": {"amount": "1368.00", "status": "COMPLETED"}, "S-B": {"amount": "1368.00", "status": "COMPLETED"}}
     proposal = {"action": "WRITE_OFF", "settlement_id": "S-B", "amount": "2.50"}
     check = Policy.check_against_bank_line
-    assert "name the settlement" in check(proposal, both["S-B"], line, case, settlements=both)
-    assert check(proposal, both["S-B"], line, case, named="S-B", settlements=both) is None
-    assert "names settlement S-A" in check(proposal, both["S-B"], line, case, named="S-A", settlements=both)
+    assert "name the settlement" in check(BankLineCase(proposal, both["S-B"], line, case, settlements=both))
+    assert check(BankLineCase(proposal, both["S-B"], line, case, named="S-B", settlements=both)) is None
+    assert "names settlement S-A" in check(BankLineCase(proposal, both["S-B"], line, case, named="S-A", settlements=both))
     only_one = {"S-A": both["S-A"], "S-B": {"amount": "1400.00", "status": "COMPLETED"}}
-    assert check({**proposal, "settlement_id": "S-A"}, both["S-A"], line, case, settlements=only_one) is None
+    assert check(BankLineCase({**proposal, "settlement_id": "S-A"}, both["S-A"], line, case, settlements=only_one)) is None
 
 
 def test_the_proposal_prompt_tells_the_model_which_settlement_was_named():
@@ -329,8 +330,8 @@ def test_the_bank_line_check_returns_not_covered_above():
     paid_for = {"amount": "1000.00"}
     check = Policy.check_against_bank_line
     refund = {"action": "REFUND", "settlement_id": "S-A", "amount": "10.00"}
-    assert check({"action": "NONE"}, paid_for, line, case) is None
-    assert check({**refund, "amount": "twelve"}, paid_for, line, case) == \
+    assert check(BankLineCase({"action": "NONE"}, paid_for, line, case)) is None
+    assert check(BankLineCase({**refund, "amount": "twelve"}, paid_for, line, case)) == \
         "the bank line, the settlement or the amount cannot be compared"
-    assert check(refund, paid_for, line, case) == \
+    assert check(BankLineCase(refund, paid_for, line, case)) == \
         "REFUND of 10.00 does not match the bank line, which is over by 12.50 against that settlement"

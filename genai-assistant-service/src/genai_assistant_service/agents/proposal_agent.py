@@ -14,7 +14,7 @@ from e2a import BaseAgent, RequestContext
 from pydantic import ValidationError
 
 from ..services.evidence import as_text
-from ..services.policy import Policy, PolicyBook
+from ..services.policy import BankLineCase, Policy, PolicyBook
 from .intent_agent import json_object
 from .proposal_agent_output import ProposalAgentOutput
 from ..workflow.state import InvestigationState
@@ -68,9 +68,9 @@ class ProposalAgent(BaseAgent):
             return 0.0
         settlement = (state.get('settlements') or {}).get(proposal['settlement_id'])
         policy = self.book.for_tenant(state.get('tenant_id'))           # the customer's limits and currencies
-        reason = policy.check_proposal(proposal, settlement) or policy.check_against_bank_line(
+        reason = policy.check_proposal(proposal, settlement) or policy.check_against_bank_line(BankLineCase(
             proposal, settlement, self._evidence(state, 'line'), self._evidence(state, 'recon'),
-            named=state.get('settlement_id'), settlements=state.get('settlements'))
+            named=state.get('settlement_id'), settlements=state.get('settlements')))
         if reason:
             state['proposal_refused'] = reason
             return 0.0

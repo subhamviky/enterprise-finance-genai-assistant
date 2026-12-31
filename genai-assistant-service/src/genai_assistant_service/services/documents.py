@@ -74,8 +74,8 @@ class DocumentStore:
     def visible(self, tenant: str) -> List[Passage]:
         return [p for p in self.passages if p.scope in ("shared", tenant)]
 
-    def search(self, tenant: str, query: str, k: int = 3) -> List[Dict]:
-        """The k best passages for the query among those the tenant may see, as evidence items; none if nothing
+    def search(self, tenant: str, query: str, max_results: int = 3) -> List[Dict]:
+        """The max_results best passages for the query among those the tenant may see, as evidence items; none if nothing
         shares a word with the query."""
         pool = self.visible(tenant)
         terms = set(words(query))
@@ -97,7 +97,7 @@ class DocumentStore:
         scored.sort(key=lambda sp: (-sp[0], sp[1].key))
         return [item("doc", p.key, f"{p.title}, {p.heading}: {p.text[:700]}",
                      {"scope": p.scope, "title": p.title, "heading": p.heading, "text": p.text, "score": round(s, 3)})
-                for s, p in scored[:k]]
+                for s, p in scored[:max_results]]
 
 
 @lru_cache(maxsize=4)

@@ -15,7 +15,8 @@ import logging
 import os
 import sys
 import threading
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Dict, Iterable, Optional, Tuple
 
 from e2a import CapacityRefusal, ResumeRefused, resolve_config
 
@@ -47,6 +48,25 @@ class NotFound(Exception):
 
 class Expired(Exception):
     """The approval was not decided in time and nothing was posted; ask again (HTTP 410)."""
+
+
+@dataclass(frozen=True)
+class AssistantRequest:
+    """What one request brings: the text, who asks, and the caller's ids."""
+    text: str
+    tenant_id: str
+    user_id: str
+    role: str
+    idempotency_key: Optional[str] = None
+    correlation_id: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class ConversationScope:
+    """What a turn of a conversation adds: nothing may be proposed, or only on evidence that is unchanged."""
+    read_only: bool = False
+    expected_evidence: Optional[Iterable[Any]] = None        # the EvidenceRefs the user reviewed
+    conversation_dispatch_id: Optional[str] = None
 
 
 class AssistantService:
@@ -82,29 +102,31 @@ class AssistantService:
         self._tenant_lock = threading.Lock()
 
     # --------------------------------------------------------------------- capabilities
-    def ask(self, text: str, tenant_id: str, user_id: str, role: str,
-            idempotency_key: Optional[str] = None, correlation_id: Optional[str] = None) -> Dict[str, Any]:
-        return self.ask_traced(text, tenant_id, user_id, role, idempotency_key, correlation_id)[0]
+    def ask(self, assistant_request: AssistantRequest) -> Dict[str, Any]:
+        return self.ask_traced(assistant_request)[0]
 
-    def ask_traced(self, text, tenant_id, user_id, role, idempotency_key=None, correlation_id=None,
-                   *, read_only=False, expected_evidence=None, conversation_dispatch_id=None):
+    def ask_traced(self, assistant_request: AssistantRequest,
+                   scope: Optional[ConversationScope] = None) -> Tuple[Dict[str, Any], "InvestigationState"]:
         """ask(), and the final state (steps, tools called, evaluation) the release gate scores."""
-        state = {"tenant_id": tenant_id, "user_id": user_id, "role": role, "query": text}
-        if conversation_dispatch_id:
-            state["conversation_dispatch_id"] = conversation_dispatch_id
-        if read_only:
+        request, scope = assistant_request, scope or ConversationScope()
+        tenant_id = request.tenant_id
+        state: "InvestigationState" = {"tenant_id": tenant_id, "user_id": request.user_id, "role": request.role,
+                                       "query": request.text}
+        if scope.conversation_dispatch_id:
+            state["conversation_dispatch_id"] = scope.conversation_dispatch_id
+        if scope.read_only:
             state["conversation_read_only"] = True
-        if expected_evidence:
-            state["expected_records"] = {r.source_id: r.version for r in expected_evidence}
-        if correlation_id:                       # the caller's id follows the request through every tool call
-            state["correlation_id"] = correlation_id
+        if scope.expected_evidence:
+            state["expected_records"] = {r.source_id: r.version for r in scope.expected_evidence}
+        if request.correlation_id:               # the caller's id follows the request through every tool call
+            state["correlation_id"] = request.correlation_id
         result = self.validation.validate("IntentAgent", state, self.config)
         if not result["valid"]:
             if result.get("forbidden"):
                 raise Forbidden("; ".join(result["errors"]))
             raise ValueError("; ".join(result["errors"]))
         with self._admit(tenant_id), self.governance.limiter.slot(), governing(tenant_id):
-            state = self.workflow.execute(state, self.config, idempotency_key=idempotency_key)
+            state = self.workflow.execute(state, self.config, idempotency_key=request.idempotency_key)
         if state.get("conversation_blocked"):
             return self._answer(state, "UNVERIFIED", "Review fresh evidence before proposing."), state
         outcome = self._outcome(state)

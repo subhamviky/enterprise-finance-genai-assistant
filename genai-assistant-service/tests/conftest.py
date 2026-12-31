@@ -1,6 +1,6 @@
 import pytest
 
-from genai_assistant_service.services.assistant import AssistantService
+from genai_assistant_service.services.assistant import AssistantRequest, AssistantService
 from genai_assistant_service.standins.landscape import Landscape
 from genai_assistant_service.tools.catalog import tools
 
@@ -26,7 +26,7 @@ def assistant(make_assistant):
 
 
 def ask(assistant, text, user="ana@acme.example", role="investigator", key=None):
-    return assistant.ask(text, "acme", user, role, key)
+    return assistant.ask(AssistantRequest(text, "acme", user, role, key))
 
 
 @pytest.fixture(autouse=True)
