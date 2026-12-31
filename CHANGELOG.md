@@ -2,6 +2,12 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 31 December 2026
+### Added
+- [Requirements](docs/requirements/REQUIREMENTS.md) (draft: use cases, business rules, acceptance criteria), [`specs/`](specs/README.md) linking them and the invariants to code and tests, `tools/validate_specs.py` and the `specs-ci` workflow. They describe the service as it is. The design document's invariants I1 to I7 are now written I-1 to I-7.
+- `genai-assistant-service/coding_convention.toml` (`e2a-default`, `warn`), a root `AGENTS.md` and `CLAUDE.md`, and the [coding standard](https://github.com/subhamviky/e2a-framework/blob/main/docs/coding-standard.md) in the README and design document. No service code changed, and nothing is checked against the convention yet.
+- `tests/test_stored_contracts.py`: record keys, field names, idempotency key, fingerprint, ledger reference, approval state and conversation ids, compared with literal values.
+
 ## 29 December 2026
 ### Changed
 - Pin E2A to v1.28.0 (its adapters stay at 1.17.0, from the same tag), optional orchestration to v0.6.1 and optional managed providers to v0.7.0. No service code changed.

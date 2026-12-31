@@ -1,0 +1,103 @@
+# Links from each use case (UC) and business rule (BR) in the requirements document to the acceptance criteria that
+# verify it, the invariants it relies on and the code that implements it. IDs and wording live in the requirements
+# document; this file only links them. tools/validate_specs.py checks that every UC and BR is here and every link resolves.
+requirements_doc = "docs/requirements/REQUIREMENTS.md"
+test_roots = ["genai-assistant-service/tests"]
+
+[[requirement]]
+id = "UC-1"
+acceptance = ["AC-1"]
+invariants = ["I-5"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/investigator_agent.py#class InvestigatorAgent"]
+
+[[requirement]]
+id = "UC-2"
+acceptance = ["AC-2"]
+invariants = ["I-5"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/investigator_agent.py#class InvestigatorAgent"]
+
+[[requirement]]
+id = "UC-3"
+acceptance = ["AC-3", "AC-4"]
+invariants = ["I-4", "I-2"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/proposal_agent.py#class ProposalAgent"]
+
+[[requirement]]
+id = "UC-4"
+acceptance = ["AC-5", "AC-6", "AC-7", "AC-8"]
+invariants = ["I-1", "I-2", "I-3"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/assistant.py#def approve"]
+
+[[requirement]]
+id = "UC-5"
+acceptance = ["AC-16"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/assistant.py#HELP"]
+
+[[requirement]]
+id = "BR-1"
+acceptance = ["AC-1", "AC-15"]
+invariants = ["I-5"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/evidence_agent.py#class EvidenceAgent"]
+
+[[requirement]]
+id = "BR-2"
+acceptance = ["AC-2"]
+invariants = ["I-5"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/investigator_agent.py#class InvestigatorAgent"]
+
+[[requirement]]
+id = "BR-3"
+acceptance = ["AC-3", "AC-4", "AC-5"]
+invariants = ["I-2", "I-3", "I-4"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/policy.py#def check_proposal"]
+
+[[requirement]]
+id = "BR-4"
+acceptance = ["AC-6", "AC-8"]
+invariants = ["I-1"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/execution_agent.py#class ExecutionAgent"]
+
+[[requirement]]
+id = "BR-5"
+acceptance = ["AC-18"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/bindings.py#DEFAULT_PROFILE"]
+
+[[requirement]]
+id = "BR-6"
+acceptance = ["AC-13"]
+invariants = ["I-7"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/tools/catalog.py#def tools"]
+
+[[requirement]]
+id = "BR-7"
+acceptance = ["AC-14"]
+invariants = ["I-2"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/agents/proposal_agent.py#def _fallback"]
+
+[[requirement]]
+id = "BR-8"
+acceptance = ["AC-11", "AC-12", "AC-13"]
+invariants = ["I-7"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/governance.py#class ServiceGovernance"]
+
+[[requirement]]
+id = "BR-9"
+acceptance = ["AC-6", "AC-7"]
+invariants = ["I-1"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/stores.py#class ApprovalStore"]
+
+[[requirement]]
+id = "BR-10"
+acceptance = ["AC-9"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/policy.py#class PolicyBook"]
+
+[[requirement]]
+id = "BR-11"
+acceptance = ["AC-10"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/documents.py#def search"]
+
+[[requirement]]
+id = "BR-12"
+acceptance = ["AC-11"]
+invariants = ["I-6"]
+implemented_by = ["genai-assistant-service/src/genai_assistant_service/services/assistant.py#def _admit"]

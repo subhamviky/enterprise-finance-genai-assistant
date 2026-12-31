@@ -1,0 +1,40 @@
+# Links from each invariant to where it is enforced and which tests verify it.
+# The statement of each invariant is the table in the design document; this file holds no prose rule of its own.
+# tools/validate_specs.py checks that every ID in that table is here, that every link resolves, and that an
+# invariant without a test says why (gap).
+design_doc = "docs/design/GENAI_ASSISTANT_DESIGN.md"
+
+[[invariant]]
+id = "I-1"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/workflow/investigation_workflow.py#def _generate_idempotency_key", "genai-assistant-service/src/genai_assistant_service/services/stores.py#def decide"]
+verified_by = ["genai-assistant-service/tests/test_failure_matrix.py#test_a_replayed_approval_posts_nothing_twice", "genai-assistant-service/tests/test_failure_matrix.py#test_concurrent_approvals_post_once"]
+
+[[invariant]]
+id = "I-2"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/workflow/investigation_workflow.py#material=True"]
+verified_by = ["genai-assistant-service/tests/test_journeys.py#test_propose_then_a_second_person_approves_and_it_posts_once"]
+
+[[invariant]]
+id = "I-3"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/workflow/investigation_workflow.py#def _authorize_decision"]
+verified_by = ["genai-assistant-service/tests/test_failure_matrix.py#test_the_requester_cannot_approve_their_own_adjustment", "genai-assistant-service/tests/test_failure_matrix.py#test_only_an_approver_may_decide"]
+
+[[invariant]]
+id = "I-4"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/services/policy.py#def check_proposal"]
+verified_by = ["genai-assistant-service/tests/test_safety.py#test_a_proposal_above_the_policy_limit_is_never_offered", "genai-assistant-service/tests/test_safety.py#test_policy_checks_every_drafted_proposal"]
+
+[[invariant]]
+id = "I-5"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/agents/investigator_agent.py#def _evaluate_output"]
+verified_by = ["genai-assistant-service/tests/test_failure_matrix.py#test_an_answer_with_invented_citations_is_refused"]
+
+[[invariant]]
+id = "I-6"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/routers/identity.py", "genai-assistant-service/src/genai_assistant_service/services/stores.py#tenant_id"]
+verified_by = ["genai-assistant-service/tests/test_failure_matrix.py#test_a_cross_tenant_request_reads_nothing", "genai-assistant-service/tests/test_failure_matrix.py#test_another_tenant_cannot_see_or_decide_an_approval"]
+
+[[invariant]]
+id = "I-7"
+enforced_by = ["genai-assistant-service/src/genai_assistant_service/services/governance.py#class ServiceGovernance"]
+verified_by = ["genai-assistant-service/tests/test_safety.py#test_an_injection_in_the_request_is_refused_before_any_read"]
