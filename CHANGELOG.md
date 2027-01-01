@@ -2,6 +2,10 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 1 January 2027
+### Changed
+- Move A2C reusable workflows (`aidlc-verify.yml`) to `v1.25.0`.
+
 ## 31 December 2026: the gate will block
 ### Changed
 - **From 14 January 2027 the `aidlc-verify` gate fails a pull request** whose changed Python functions miss the coding standard (`enforcement = "block"`). Until then it reports, as before.
