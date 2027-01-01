@@ -2,6 +2,10 @@
 
 All notable changes, newest first. Format: [Keep a Changelog](https://keepachangelog.com). The assistant is released by commit and Cloud Run revision, not by version number, so entries are grouped by the plan's phases and dated by the day the change merged.
 
+## 1 January 2027: E2A v1.30.0 and A2C v1.25.1
+### Changed
+- Pin `e2a-framework` and `e2a-adapters` to `v1.30.0`, `e2a-managed-providers` to `v0.8.2`, `e2a-orchestration` to `v0.6.3`, and A2C workflows (`aidlc-verify.yml`) to `v1.25.1`.
+
 ## 1 January 2027
 ### Changed
 - `docs/requirements/REQUIREMENTS.md` accepted by the owner (no longer draft).
