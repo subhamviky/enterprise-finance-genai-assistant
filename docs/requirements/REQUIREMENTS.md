@@ -2,7 +2,7 @@
 
 **Repository:** `enterprise-finance-genai-assistant` · **Service:** `genai-assistant-service`
 
-> **Status:** Draft, awaiting owner review.
+> **Status:** Accepted by owner (1 January 2027).
 >
 > **Authority.** This document states the use cases (UC), business rules (BR) and acceptance criteria (AC). It was written on 31 December 2026 from the [design document](../design/GENAI_ASSISTANT_DESIGN.md) and the draft [user stories](../engineering/product/requirements-and-user-stories.md), and describes what the service does on that date. The BR numbers are new: the plan the design traces had none. The invariants (I-n) are defined in the [design document](../design/GENAI_ASSISTANT_DESIGN.md#42-invariants). The links from these IDs to code and tests are in [`specs/`](../../specs/README.md) and checked by `tools/validate_specs.py`. Limits and thresholds are set in [`governance.yaml`](../../genai-assistant-service/policies/governance.yaml) and the customer files next to it; they are not repeated here.
 

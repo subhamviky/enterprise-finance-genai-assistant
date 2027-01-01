@@ -4,6 +4,10 @@ All notable changes, newest first. Format: [Keep a Changelog](https://keepachang
 
 ## 1 January 2027
 ### Changed
+- `docs/requirements/REQUIREMENTS.md` accepted by the owner (no longer draft).
+
+## 1 January 2027: A2C gate pin
+### Changed
 - Move A2C reusable workflows (`aidlc-verify.yml`) to `v1.25.0`.
 
 ## 31 December 2026: the gate will block
